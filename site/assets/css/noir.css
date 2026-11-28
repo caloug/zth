@@ -130,3 +130,10 @@ body.light .pane > .grid > .card, body.light .award { color: var(--fg); }
 /* calendrier : 7 colonnes qui rentrent toujours dans la carte (1fr seul se laisse élargir par le contenu) */
 .cal-head, .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cal-cell .cal-wr { font-size: 12px; }
+
+/* carte partageable : aperçu net, entrée douce (désactivée si mouvement réduit) */
+.card-prev { border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 60px -24px rgba(0,0,0,.85); animation: cardIn .4s cubic-bezier(.2,.8,.2,1) both; }
+.modal-act { flex-wrap: wrap; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .card-prev { animation: none; } }
+html[data-motion="off"] .card-prev { animation: none; }

@@ -1006,38 +1006,51 @@
   }
   function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
   function fitText(x, txt, fx, fy, maxW, size, font) { let sz = size; do { x.font = '800 ' + sz + 'px ' + font; if (x.measureText(txt).width <= maxW) break; sz -= 2; } while (sz > 20); x.fillText(txt, fx, fy); }
-  async function buildCard(p) {
-    try { await document.fonts.ready; } catch (_) {}
-    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-    const DISP = '"Lilita One", system-ui, sans-serif', SANS = 'system-ui, -apple-system, sans-serif';
-    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1B0B40'); g.addColorStop(.55, '#4A1FB8'); g.addColorStop(1, '#C2187A'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-    const blob = (cx, cy, rad, col) => { const rg = x.createRadialGradient(cx, cy, 0, cx, cy, rad); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H); };
-    blob(250, 260, 440, 'rgba(255,61,127,.45)'); blob(860, 520, 480, 'rgba(108,59,255,.5)');
+  // Carte partageable : image 1080×1350 (ou 2160×2700 en HD), palette « minuit » sobre, rien d'éditeur dessus.
+  async function buildCard(p, scale) {
+    scale = scale || 1;
+    try { await Promise.all([document.fonts.load('800 60px Manrope'), document.fonts.load('600 28px Inter'), document.fonts.load('500 30px Inter'), document.fonts.load('400 24px Inter')]); await document.fonts.ready; } catch (_) {}
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const x = c.getContext('2d'); x.scale(scale, scale);
+    const HEAD = '"Manrope", "Inter", system-ui, sans-serif', SANS = '"Inter", system-ui, -apple-system, sans-serif';
+    const C = { bg: '#0B1020', bg2: '#111A2E', panel: '#162238', cyan: '#35D9FF', violet: '#8B7CFF', ok: '#42D392', bad: '#FF594F', text: '#F4F0E7', mute: '#93A4BC', line: 'rgba(255,255,255,.09)' };
+    const sp = (px) => { try { x.letterSpacing = px + 'px'; } catch (_) {} };   // letterSpacing absent sur de vieux navigateurs : sans effet
+    const bgG = x.createLinearGradient(0, 0, 0, H); bgG.addColorStop(0, C.bg); bgG.addColorStop(1, C.bg2); x.fillStyle = bgG; x.fillRect(0, 0, W, H);
+    const glow = (cx, cy, rad, col) => { const rg = x.createRadialGradient(cx, cy, 0, cx, cy, rad); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H); };
+    glow(930, 90, 560, 'rgba(53,217,255,.13)'); glow(90, 1280, 520, 'rgba(139,124,255,.11)');
+    rr(x, 28, 28, W - 56, H - 56, 36); x.lineWidth = 2; x.strokeStyle = C.line; x.stroke();
     x.textBaseline = 'middle'; x.textAlign = 'left';
-    drawStar(x, 95, 112, 44, 19, '#FFC93C', '#2A1600', 6);
-    x.fillStyle = '#fff'; x.font = '400 54px ' + DISP; x.fillText('ZTH STATS', 150, 116);
-    x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '500 30px ' + SANS; x.fillText(new Date().toLocaleDateString('fr-CH', { timeZone: ZTZ }), W - 70, 116); x.textAlign = 'left';
-    x.fillStyle = '#FFC93C'; fitText(x, p.name, 70, 290, W - 140, 120, DISP);
-    x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '500 38px ' + SANS; x.fillText('#' + p.tag + '  ·  Niveau ' + F(p.expLevel), 72, 372);
-    x.font = '400 150px ' + DISP; x.fillStyle = '#fff'; x.fillText('🏆', 70, 540); const tw = x.measureText('🏆  ').width;
-    x.fillStyle = '#FFC93C'; x.fillText(F(p.trophies), 70 + tw, 540);
-    x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '600 40px ' + SANS; x.fillText('trophées', 76, 648);
+    // en-tête : losange + nom du site + date (heure suisse)
+    x.save(); x.translate(100, 118); x.rotate(Math.PI / 4); x.fillStyle = C.cyan; x.fillRect(-15, -15, 30, 30); x.restore();
+    x.fillStyle = C.text; x.font = '800 44px ' + HEAD; sp(2); x.fillText('ZTH STATS', 138, 120); sp(0);
+    x.textAlign = 'right'; x.fillStyle = C.mute; x.font = '500 28px ' + SANS; x.fillText(new Date().toLocaleDateString('fr-CH', { timeZone: ZTZ }), W - 90, 120); x.textAlign = 'left';
+    // joueur
+    x.fillStyle = C.text; fitText(x, p.name, 80, 290, W - 160, 124, HEAD);
+    x.fillStyle = C.mute; x.font = '500 36px ' + SANS; x.fillText('#' + p.tag + '  ·  Niveau ' + F(p.expLevel), 82, 378);
+    // trophées + progression vers le record
+    x.fillStyle = C.mute; x.font = '600 26px ' + SANS; sp(4); x.fillText('TROPHÉES', 82, 482); sp(0);
+    x.fillStyle = C.cyan; fitText(x, F(p.trophies), 80, 590, W - 160, 180, HEAD);
+    const rec = p.highestTrophies || p.trophies || 1, ratio = Math.max(0, Math.min(1, (p.trophies || 0) / rec)), bx = 82, bw = W - 164;
+    rr(x, bx, 696, bw, 14, 7); x.fillStyle = 'rgba(255,255,255,.08)'; x.fill();
+    if (ratio > 0) { const pg = x.createLinearGradient(bx, 0, bx + bw, 0); pg.addColorStop(0, C.cyan); pg.addColorStop(1, C.violet); rr(x, bx, 696, Math.max(14, bw * ratio), 14, 7); x.fillStyle = pg; x.fill(); }
+    x.fillStyle = C.mute; x.font = '500 26px ' + SANS; x.fillText('Record ' + F(p.highestTrophies), bx, 748);
+    x.textAlign = 'right'; x.fillText(ratio >= 1 ? 'Au record' : 'À ' + F(rec - p.trophies) + ' du record', bx + bw, 748); x.textAlign = 'left';
+    // tuiles (4 max) : valeur sobre, taux de victoire coloré selon le seuil de 50 %
     const r = p.ranked || {}, tiles = [];
-    if (r.rankedRank) tiles.push(['⚔️  Classé', rankTier(r.rankedRank).name + ' · ' + F(r.rankedElo)]);
-    if (p.wr && p.wr.ranked.rate != null) tiles.push(['🎯  WR Classé', p.wr.ranked.rate + ' %']);
-    if (p.wr && p.wr.ladder.rate != null) tiles.push(['🏆  WR Trophées', p.wr.ladder.rate + ' %']);
-    if (p.currentStreak >= 3) tiles.push(['🔥  Série', p.currentStreak + ' d\'affilée']);
-    if (p.topBrawler) tiles.push(['⭐  Brawler avec le plus de trophées', p.topBrawler.name]);
-    tiles.push(['🧱  Collection', p.brawlersOwned + ' / ' + p.brawlersTotal]);
-    tiles.push(['💥  Victoires 3c3', F(p.wins3v3)]);
-    const tt = tiles.slice(0, 4), tileW = (W - 140 - 40) / 2, tileH = 175, ox = 70, oy = 740;
-    tt.forEach((t, i) => { const col = i % 2, row = (i / 2) | 0, tx = ox + col * (tileW + 40), ty = oy + row * (tileH + 30);
-      rr(x, tx, ty, tileW, tileH, 26); x.fillStyle = 'rgba(0,0,0,.3)'; x.fill();
-      x.fillStyle = 'rgba(255,255,255,.72)'; x.font = '600 30px ' + SANS; x.fillText(t[0], tx + 32, ty + 52);
-      x.fillStyle = '#fff'; fitText(x, String(t[1]), tx + 32, ty + 118, tileW - 64, 50, DISP); });
-    x.fillStyle = 'rgba(255,255,255,.9)'; x.font = '400 40px ' + DISP; x.fillText('caloug.github.io/zth', 70, H - 92);
-    x.fillStyle = 'rgba(255,255,255,.5)'; x.font = '400 25px ' + SANS; x.fillText('Fan non officiel · Brawl Stars est une marque de Supercell', 70, H - 46);
-    return await new Promise((res) => c.toBlob(res, 'image/png'));
+    if (r.rankedRank) tiles.push(['CLASSÉ', rankTier(r.rankedRank).name + ' · ' + F(r.rankedElo), null]);
+    if (p.wr && p.wr.ranked.rate != null) tiles.push(['WR CLASSÉ', p.wr.ranked.rate + ' %', p.wr.ranked.rate]);
+    if (p.wr && p.wr.ladder.rate != null) tiles.push(['WR TROPHÉES', p.wr.ladder.rate + ' %', p.wr.ladder.rate]);
+    if (p.currentStreak >= 3) tiles.push(['SÉRIE', p.currentStreak + ' d\'affilée', null]);
+    if (p.topBrawler) tiles.push(['BRAWLER N°1', p.topBrawler.name, null]);
+    tiles.push(['COLLECTION', p.brawlersOwned + ' / ' + p.brawlersTotal, null]);
+    tiles.push(['VICTOIRES 3C3', F(p.wins3v3), null]);
+    const tt = tiles.slice(0, 4), gap = 28, tileW = (W - 160 - gap) / 2, tileH = 170, ox = 80, oy = 810;
+    tt.forEach((t, i) => { const col = i % 2, row = (i / 2) | 0, tx = ox + col * (tileW + gap), ty = oy + row * (tileH + gap);
+      rr(x, tx, ty, tileW, tileH, 24); x.fillStyle = C.panel; x.fill(); x.lineWidth = 2; x.strokeStyle = C.line; x.stroke();
+      x.fillStyle = C.mute; x.font = '600 23px ' + SANS; sp(3); x.fillText(t[0], tx + 32, ty + 48); sp(0);
+      x.fillStyle = t[2] == null ? C.text : t[2] >= 50 ? C.ok : C.bad; fitText(x, String(t[1]), tx + 32, ty + 114, tileW - 64, 58, HEAD); });
+    x.fillStyle = C.text; x.font = '800 36px ' + HEAD; x.fillText('caloug.github.io/zth', 80, H - 96);
+    x.fillStyle = C.mute; x.font = '400 24px ' + SANS; x.fillText('Fan non officiel · Brawl Stars est une marque de Supercell', 80, H - 52);
+    return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error('toBlob')), 'image/png'));
   }
   async function shareCard() {
     const p = data && player(); if (!p) return; const cardBtn = $('card'), btn = cardBtn.querySelector('.mi-t'), old = btn.textContent; M.ret = document.activeElement; btn.textContent = 'Création…'; cardBtn.disabled = true;
@@ -1045,8 +1058,10 @@
       const blob = await buildCard(p); const name = 'zth-' + p.name.replace(/[^a-z0-9]/gi, '_') + '.png'; const file = new File([blob], name, { type: 'image/png' });
       const url = URL.createObjectURL(blob); const im = document.createElement('img'); im.src = url; im.alt = 'Carte de stats de ' + p.name; im.className = 'card-prev';
       const share = el('button', 'btn pri', 'Partager'); const dl = el('a', 'btn', 'Télécharger'); dl.href = url; dl.download = name;
+      const hd = el('button', 'btn', 'Télécharger HD'); hd.type = 'button';
+      hd.onclick = async () => { hd.disabled = true; hd.textContent = 'Création…'; try { const b2 = await buildCard(p, 2), u2 = URL.createObjectURL(b2), a2 = document.createElement('a'); a2.href = u2; a2.download = name.replace(/\.png$/, '-hd.png'); document.body.append(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(u2), 5000); } catch (e) { M.toast('Impossible de créer la carte HD', 'bad'); } hd.disabled = false; hd.textContent = 'Télécharger HD'; };
       share.onclick = async () => { try { if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Stats de ' + p.name, text: p.name + ' · ' + F(p.trophies) + ' trophées' }); else dl.click(); } catch (_) {} };
-      M.modal({ title: 'Carte de ' + p.name, body: im, actions: [share, dl], onClose: () => URL.revokeObjectURL(url) });
+      M.modal({ title: 'Carte de ' + p.name, body: im, actions: [share, dl, hd], onClose: () => URL.revokeObjectURL(url) });
     } catch (e) { console.warn('card', e); M.toast('Impossible de créer la carte', 'bad'); }
     btn.textContent = old; cardBtn.disabled = false;
   }
@@ -1312,7 +1327,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v33';
+  const BUILD = 'v34';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });
