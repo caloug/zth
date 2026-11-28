@@ -87,7 +87,7 @@
   // ---------- titre : chaque glyphe monte de .32em avec 42 ms de décalage, une fois l'intro terminée ----------
   Z.glyphs = (el, txt) => {
     if (!el) return; el.setAttribute('aria-label', txt); el.classList.remove('go'); el.replaceChildren();
-    [...txt].forEach((ch, i) => { const s = document.createElement('span'); s.className = 'g'; s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--i', i); s.textContent = ch; el.append(s); });
+    [...txt].forEach((ch, i) => { const s = document.createElement('span'); s.className = 'zg'; s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--i', i); s.textContent = ch; el.append(s); });
     const wait = calm() ? 0 : Math.max(0, Z.introUntil - Date.now()); setTimeout(() => requestAnimationFrame(() => el.classList.add('go')), wait + 30);
   };
 

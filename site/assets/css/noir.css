@@ -63,7 +63,7 @@ html body .track, html body .prog-bar, html body .tg, html body .pill, html body
 
 /* héros : rubans rouges, titre en dégradé blanc, pastille « en direct » */
 html body .hero, html body.light .hero { border-radius: var(--r); border: 1px solid var(--line); background: #000; }
-.hero .name .g, .hero .tro-num .g { background: linear-gradient(180deg, #fff 45%, rgba(255,255,255,.4)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.hero .name .zg, .hero .tro-num .zg { background: linear-gradient(180deg, #fff 45%, rgba(255,255,255,.4)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
 .hero .name { font-weight: 700; letter-spacing: -.045em; line-height: .95; }
 .hero .tro-num, .hero .tro-n { font-weight: 700; letter-spacing: -.04em; }
 .hero .kicker::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--accent); transform: rotate(45deg); border-radius: 1px; vertical-align: 1px; }
@@ -126,3 +126,7 @@ html[data-motion="off"] .bg-fx i, html[data-motion="off"] .tb-status .live::afte
 html body .award .v, html body .award .n { color: var(--fg); }
 body.light .warnbox, body.light .err, body.light .ach, body.light .toast { background: #fff; color: var(--fg); }
 body.light .pane > .grid > .card, body.light .award { color: var(--fg); }
+
+/* calendrier : 7 colonnes qui rentrent toujours dans la carte (1fr seul se laisse élargir par le contenu) */
+.cal-head, .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-cell .cal-wr { font-size: 12px; }

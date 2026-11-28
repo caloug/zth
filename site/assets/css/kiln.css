@@ -67,8 +67,8 @@ html body .hero, html body.light .hero { position: relative; overflow: hidden; m
 .hero .kicker, .hero .meta, .hero .tro-lbl { color: rgba(255,255,255,.74); }
 .hero-id { align-items: flex-end; }
 .avatar { width: 72px; height: 72px; border: 1px solid var(--line); box-shadow: none; }
-.g { display: inline-block; white-space: pre; opacity: 0; transform: translateY(.32em); transition: transform .8s var(--e), opacity .8s var(--e); transition-delay: calc(var(--i, 0) * 42ms); }
-.go .g { opacity: 1; transform: none; }
+.zg { display: inline-block; white-space: pre; opacity: 0; transform: translateY(.32em); transition: transform .8s var(--e), opacity .8s var(--e); transition-delay: calc(var(--i, 0) * 42ms); }
+.go .zg { opacity: 1; transform: none; }
 
 /* introduction : une ligne en minuscules qui se lève et s'efface */
 .splash { background: var(--bg) !important; display: flex; align-items: center; justify-content: center; opacity: 1; animation: sOut .45s ease 2.05s forwards; }
@@ -101,10 +101,10 @@ html body .menu { background: var(--bg2); }
 .rv { opacity: 0; transform: translateY(20px); transition: opacity .9s var(--e), transform .9s var(--e); }
 .rv.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .rv, .g, .splash, .splash p { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; }
+  .rv, .zg, .splash, .splash p { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; }
   .splash { display: none !important; } .tile-fx { display: none; }
 }
-html[data-motion="off"] .rv, html[data-motion="off"] .g { opacity: 1; transform: none; transition: none; }
+html[data-motion="off"] .rv, html[data-motion="off"] .zg { opacity: 1; transform: none; transition: none; }
 
 /* l'or n'est plus un accent : cartes de palmarès neutres */
 html body .award { background: var(--bg); border: 1px solid var(--line); }

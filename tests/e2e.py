@@ -34,6 +34,10 @@ with sync_playwright() as pw:
     check('A2 #combats opens the Combats tab', p.evaluate("(document.querySelector('.pane.on') || {dataset: {}}).dataset.pane") == 'combats')
     check('A3 no JS/console errors', not errs, errs)
     check('A4 error banner hidden on success', p.is_hidden('#loadErr'))
+    p.evaluate("[...document.querySelectorAll('.seg button')].find((b) => /ranked/i.test(b.textContent)).click()"); settle(p, 1200)
+    cal = p.evaluate("(() => { const g = document.querySelector('#calRk .cal-grid'), c = [...g.querySelectorAll('.cal-cell.g')], R = g.parentElement.getBoundingClientRect().right + 1; return { wins: c.length, visible: c.filter((e) => getComputedStyle(e).opacity === '1' && e.getBoundingClientRect().width > 0).length, overflow: [...g.children].filter((e) => e.getBoundingClientRect().right > R).length }; })()")
+    check('A5 Ranked calendar: days >= 50% are visible and all 7 columns fit in the card (regressions: .g glyph class, 1fr overflow)', cal['wins'] > 0 and cal['visible'] == cal['wins'] and cal['overflow'] == 0, cal)
+    p.evaluate("[...document.querySelectorAll('.seg button')].find((b) => /tout/i.test(b.textContent)).click()"); settle(p, 500)
     # ---- J. navigation back / forward ----
     p.click('.dock-btn[data-go=brawlers]'); settle(p, 600)
     check('J1 tab click updates the hash', p.evaluate('location.hash') == '#brawlers')
@@ -109,10 +113,10 @@ with sync_playwright() as pw:
     open(os.path.join(SITE, 'data.json'), 'w').write(good_txt)
     # ---- H. new deployment replaces the old app ----
     for f in ('sw.js', 'assets/js/app.js'):
-        pth = os.path.join(SITE, f); t = open(pth).read(); open(pth, 'w').write(t.replace("BUILD = 'v32'", "BUILD = 'v99'"))
+        pth = os.path.join(SITE, f); t = open(pth).read(); open(pth, 'w').write(t.replace("BUILD = 'v33'", "BUILD = 'v99'"))
     s.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); settle(s, 4500)
     names = s.evaluate("caches.keys()")
-    check('H1 new deployment: old shell cache deleted, new one created, data cache kept', 'zth-shell-v99' in names and 'zth-shell-v32' not in names and 'zth-data' in names, names)
+    check('H1 new deployment: old shell cache deleted, new one created, data cache kept', 'zth-shell-v99' in names and 'zth-shell-v33' not in names and 'zth-data' in names, names)
     check('H2 page now runs the new version', 'Version v99' in s.inner_text('.foot'), s.inner_text('.foot')[-40:])
     c3.close()
     # ---- I. timezone independence ----
