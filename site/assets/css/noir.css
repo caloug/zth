@@ -137,3 +137,9 @@ body.light .pane > .grid > .card, body.light .award { color: var(--fg); }
 @keyframes cardIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .card-prev { animation: none; } }
 html[data-motion="off"] .card-prev { animation: none; }
+
+/* meilleur brawler par map : une seule grille pour toutes les lignes, les colonnes restent alignées quel que soit le texte de droite */
+#mapBr { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1.1fr) auto; column-gap: 10px; }
+#mapBr > .mb-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+#mapBr > .empty { grid-column: 1 / -1; }
+@media (max-width: 560px) { #mapBr .mp-v small { white-space: normal; max-width: 9.5em; margin-left: auto; } }

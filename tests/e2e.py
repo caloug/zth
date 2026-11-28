@@ -47,6 +47,11 @@ with sync_playwright() as pw:
     check('A7 shareable card: HD download is a 2160x2700 PNG', hdr[:8] == b'\x89PNG\r\n\x1a\n' and wh == (2160, 2700), wh)
     open(os.path.join(TMP, 'card.png'), 'wb').write(p.evaluate("fetch(document.querySelector('.card-prev').src).then(r => r.arrayBuffer()).then(b => Array.from(new Uint8Array(b)))") and bytes(p.evaluate("fetch(document.querySelector('.card-prev').src).then(r => r.arrayBuffer()).then(b => Array.from(new Uint8Array(b)))")))
     p.keyboard.press('Escape'); settle(p, 500)
+    for vw in (1440, 390):
+        p.set_viewport_size({'width': vw, 'height': 900}); settle(p, 500)
+        xs = p.evaluate("[...document.querySelectorAll('#mapBr .mb-br')].map((e) => Math.round(e.getBoundingClientRect().left))")
+        check(f'A8 best brawler per map: brawler column aligned on every row at {vw}px', len(xs) > 1 and len(set(xs)) == 1, xs)
+    p.set_viewport_size({'width': 390, 'height': 844}); settle(p, 400)
     # ---- J. navigation back / forward ----
     p.click('.dock-btn[data-go=brawlers]'); settle(p, 600)
     check('J1 tab click updates the hash', p.evaluate('location.hash') == '#brawlers')
@@ -122,10 +127,10 @@ with sync_playwright() as pw:
     open(os.path.join(SITE, 'data.json'), 'w').write(good_txt)
     # ---- H. new deployment replaces the old app ----
     for f in ('sw.js', 'assets/js/app.js'):
-        pth = os.path.join(SITE, f); t = open(pth).read(); open(pth, 'w').write(t.replace("BUILD = 'v35'", "BUILD = 'v99'"))
+        pth = os.path.join(SITE, f); t = open(pth).read(); open(pth, 'w').write(t.replace("BUILD = 'v36'", "BUILD = 'v99'"))
     s.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); settle(s, 4500)
     names = s.evaluate("caches.keys()")
-    check('H1 new deployment: old shell cache deleted, new one created, data cache kept', 'zth-shell-v99' in names and 'zth-shell-v35' not in names and 'zth-data' in names, names)
+    check('H1 new deployment: old shell cache deleted, new one created, data cache kept', 'zth-shell-v99' in names and 'zth-shell-v36' not in names and 'zth-data' in names, names)
     check('H2 page now runs the new version', 'Version v99' in s.inner_text('.foot'), s.inner_text('.foot')[-40:])
     c3.close()
     # ---- I. timezone independence ----
