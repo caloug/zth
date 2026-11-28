@@ -69,7 +69,7 @@
   const seen = (s) => { if (!s) return { cls: 'off', label: 'Pas de partie récente' }; const m = Math.floor((Date.now() - battleDate(s)) / 6e4); const cls = m < 30 ? 'on' : m < 1440 ? 'idle' : 'off'; return { cls, label: 'Dernier combat ' + (m < 3 ? 'à l\'instant' : ago(s)) }; };
   const TYPES = { soloRanked: ['Classé', 'rk2'], teamRanked: ['Classé', 'rk2'], ranked: ['Trophées', ''], friendly: ['Amical', ''], challenge: ['Défi', ''], tournament: ['Tournoi', ''], championshipChallenge: ['Championnat', 'rk2'] };
   let batFilter = 'all', batAll = false, bgSort = 'tr', bgAll = false, mpSort = 'n', mpScope = 'me', mpAll = false, wrView = 'week';
-  const DDay = new Intl.DateTimeFormat('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+  const DDay = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', weekday: 'long', day: 'numeric', month: 'long' });
 
   let data = null;
   let hist = null;      // history.json ({points:[{t, p:{tag:{tr, elo}}}]}), may stay null
@@ -77,10 +77,17 @@
   const NS = 'http://www.w3.org/2000/svg';
   const sv = (tag, attrs, style) => { const e = document.createElementNS(NS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (style) Object.assign(e.style, style); return e; };
   const svText = (x, y, txt, attrs, style) => { const t = sv('text', Object.assign({ x, y, 'font-size': 11 }, attrs), Object.assign({ fill: 'var(--muted)' }, style)); t.textContent = txt; return t; };
-  const DT = new Intl.DateTimeFormat('fr-CH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const DD = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short' });
-  const DH = new Intl.DateTimeFormat('fr-CH', { hour: '2-digit', minute: '2-digit' });
+  // Toutes les stats « suisses » (heures, jours, semaines) sont calculées en Europe/Zurich, jamais avec le fuseau du navigateur.
+  const ZTZ = 'Europe/Zurich';
+  const DT = new Intl.DateTimeFormat('fr-CH', { timeZone: ZTZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const DD = new Intl.DateTimeFormat('fr-CH', { timeZone: 'UTC', day: 'numeric', month: 'short' });   // clés « AAAA-MM-JJ » (minuit UTC)
+  const DH = new Intl.DateTimeFormat('fr-CH', { timeZone: ZTZ, hour: '2-digit', minute: '2-digit' });
   const battleDate = (s) => s && /^\d{8}T/.test(s) ? new Date(s.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/, '$1-$2-$3T$4:$5:$6')) : new Date(s);
+  const zFmt = new Intl.DateTimeFormat('en-GB', { timeZone: ZTZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' });
+  const WD0 = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+  const zp = (d) => { const o = {}; for (const x of zFmt.formatToParts(d)) o[x.type] = x.value; return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, wd: WD0[o.weekday] }; };
+  const zDay = (v) => { const z = zp(v instanceof Date ? v : battleDate(v)); return z.y + '-' + String(z.mo).padStart(2, '0') + '-' + String(z.d).padStart(2, '0'); };
+  const zHour = (v) => zp(v instanceof Date ? v : battleDate(v)).h;
   const empty = (box, msg) => { box.replaceChildren(el('div', 'empty', msg)); };
   const PCOL = (i) => ['var(--y)', 'var(--pink)', 'var(--purple)'][i] || PAL[i % PAL.length];
   const PHEX = (i) => ['#FFC93C', '#FF3D7F', '#6C3BFF'][i] || PAL[i % PAL.length];
@@ -221,7 +228,7 @@
   function renderCal(boxId, p, type) {
     const box = $(boxId); if (!box) return; box.replaceChildren();
     const map = new Map((p.wrLog && p.wrLog.day || []).map((d) => [d.k, d]));
-    const now = new Date(), year = now.getFullYear(), month = now.getMonth();
+    const zn = zp(new Date()), year = zn.y, month = zn.mo - 1;
     box.append(el('div', 'cal-title', MONTHS_FR[month] + ' ' + year));
     const head = el('div', 'cal-head'); ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach((d) => head.append(el('span', null, d))); box.append(head);
     const grid = el('div', 'cal-grid');
@@ -285,14 +292,14 @@
     maps.slice(0, mpAll ? 40 : 10).forEach((m) => ml.append(mapRowEl(m)));
     const mm = $('mpMore'); mm.hidden = mpAll || maps.length <= 10; mm.textContent = `Afficher les ${Math.min(40, maps.length)} maps`; mm.onclick = () => { mpAll = true; renderExtras(p, ps); };
     $('mpN').textContent = (mpScope === 'team' ? 'Toute l’équipe' : p.name) + (data.tracked ? ` · combats enregistrés depuis ${DDay.format(battleDate(data.tracked))}` : '') + '. Au Survivant, une victoire = finir dans la première moitié.';
-    const worst = (p.maps || []).filter((m) => m.wr != null && m.w + m.l >= 3).sort((a, b) => a.wr - b.wr)[0];
+    const worst = (p.maps || []).filter((m) => m.wr != null && m.w + m.l >= 3).sort((a, b) => a.wr - b.wr || b.n - a.n)[0];
     const mw = $('mpWorst'); mw.textContent = worst ? `😤 Bête noire de ${p.name} : ${worst.map} — ${worst.wr}% sur ${worst.n} combats` : '';
     mw.style.cssText = worst ? 'margin-top:10px;font-weight:700;color:var(--bad)' : '';
     const rc = $('records'); rc.replaceChildren();
     const nameOf = (tag) => (ps.find((x) => x.tag === tag) || {}).name || tag;
     const recAward = (e, t, who, v) => { if (!who) return; const a = el('div', 'award'); a.append(el('div', 'e', e), el('div', 't', t), el('div', 'n', who), el('div', 'v', v)); rc.append(a); };
     let best = null;
-    if (hist && hist.points) for (const x of ps) { const m = new Map(); for (const q of hist.points) { const v = q.p[x.tag]; if (!v || v.tr == null) continue; m.set(q.t.slice(0, 10), v.tr); } const arr = [...m.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1); for (let i = 1; i < arr.length; i++) { const d = arr[i][1] - arr[i - 1][1]; if (!best || d > best.d) best = { d, tag: x.tag }; } }
+    if (hist && hist.points) for (const x of ps) { const m = new Map(); for (const q of hist.points) { const v = q.p[x.tag]; if (!v || v.tr == null) continue; m.set(zDay(q.t), v.tr); } const arr = [...m.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1); for (let i = 1; i < arr.length; i++) { const d = arr[i][1] - arr[i - 1][1]; if (!best || d > best.d) best = { d, tag: x.tag }; } }
     if (best && best.d > 0) recAward('📈', 'Plus gros gain en un jour', nameOf(best.tag), '+' + F(best.d) + ' 🏆');
     const bs = ps.filter((x) => x.bestStreak).sort((a, b) => b.bestStreak.n - a.bestStreak.n)[0];
     if (bs) recAward('🔥', 'Plus longue série', bs.name, bs.bestStreak.n + ' victoires');
@@ -530,7 +537,7 @@
     // ---- weekly champion reveal (once per week, tie-aware) ----
     o.champion = () => {
       if (!data) return; const wk = data.players.filter((x) => x.week && x.week.trophies != null).map((x) => ({ x, t: x.week.trophies })).sort((a, b) => b.t - a.t);
-      if (!wk.length || wk[0].t <= 0) return; const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const key = 'cf-champ:' + d.toISOString().slice(0, 10); if (store.get(key)) return;
+      if (!wk.length || wk[0].t <= 0) return; const zn = zp(new Date()), mon = new Date(Date.UTC(zn.y, zn.mo - 1, zn.d - zn.wd)), key = 'cf-champ:' + mon.toISOString().slice(0, 10); if (store.get(key)) return;
       const first = document.querySelector('#podium .pod-row'); if (!first || !first.getBoundingClientRect().height) return; store.set(key, '1');
       const tie = wk.length > 1 && wk[1].t === wk[0].t; const lab = document.createElement('span'); lab.className = 'champ'; lab.textContent = tie ? 'Égalité en tête' : 'Champion de la semaine'; first.append(lab);
       if (!calm()) { first.classList.add('reveal'); o.burst(first); const v = first.querySelector('b + *, .pod-v, span:last-of-type'); }
@@ -645,10 +652,10 @@
     donutChart($('gMod'), $('gModL'), items);
     $('gDayT').textContent = 'Trophées par jour · ' + p.name;
     const dMap = new Map();
-    for (const q of pts) { const v = q.p[p.tag]; if (!v || v.tr == null) continue; dMap.set(q.t.slice(0, 10), v.tr); }
+    for (const q of pts) { const v = q.p[p.tag]; if (!v || v.tr == null) continue; dMap.set(zDay(q.t), v.tr); }
     const dEnt = [...dMap.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1);
     if (dEnt.length < 2) empty($('gDay'), MSG);
-    else { const recd = dEnt.slice(-14), dItems = []; for (let i = 1; i < recd.length; i++) { const dt = new Date(recd[i][0]); dItems.push({ label: DD.format(dt).replace('.', ''), value: recd[i][1] - recd[i - 1][1], tip: new Intl.DateTimeFormat('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' }).format(dt) }); } signedBars($('gDay'), dItems, { label: 'Trophées par jour' }); }
+    else { const recd = dEnt.slice(-14), dItems = []; for (let i = 1; i < recd.length; i++) { const dt = new Date(recd[i][0]); dItems.push({ label: DD.format(dt).replace('.', ''), value: recd[i][1] - recd[i - 1][1], tip: new Intl.DateTimeFormat('fr-CH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(dt) }); } signedBars($('gDay'), dItems, { label: 'Trophées par jour' }); }
     $('gHoursT').textContent = 'Quand ' + p.name + ' joue';
     const ph = p.playHours || [];
     if (!ph.some((v) => v)) empty($('gHours'), 'Pas encore assez de combats enregistrés.');
@@ -663,8 +670,8 @@
     const toPts = (wk, lk) => wlog.map((b) => { const w = b[wk], l = b[lk]; return [new Date(b.k).getTime(), w + l ? Math.round(w / (w + l) * 100) : null]; });
     const wser = [{ name: 'Classé', color: 'var(--pink)', pts: toPts('rw', 'rl') }, { name: 'Trophées', color: 'var(--y)', pts: toPts('lw', 'll') }].filter((se) => se.pts.some((q) => q[1] != null));
     if (!wser.length) { empty($('gWR'), 'Pas encore assez de combats enregistrés.'); $('gWRL').replaceChildren(); }
-    else { const fx = wrView === 'month' ? (xx) => new Intl.DateTimeFormat('fr-CH', { month: 'short' }).format(new Date(xx)) : (xx) => new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short' }).format(new Date(xx));
-      const tt = wrView === 'month' ? (xx) => new Intl.DateTimeFormat('fr-CH', { month: 'long', year: 'numeric' }).format(new Date(xx)) : (xx) => new Intl.DateTimeFormat('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(xx));
+    else { const fx = wrView === 'month' ? (xx) => new Intl.DateTimeFormat('fr-CH', { timeZone: 'UTC', month: 'short' }).format(new Date(xx)) : (xx) => new Intl.DateTimeFormat('fr-CH', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(xx));
+      const tt = wrView === 'month' ? (xx) => new Intl.DateTimeFormat('fr-CH', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(xx)) : (xx) => new Intl.DateTimeFormat('fr-CH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(xx));
       lineChart($('gWR'), wser, { label: 'Taux de victoire', fmtX: fx, tipTitle: tt, tipVal: (v) => v + ' %' }); legend('gWRL', wser); }
     // per-type WR charts (Trophées tab + Ranked tab)
     [['wrViewLad'], ['wrViewRk']].forEach(([id]) => { const g = $(id); if (g) g.replaceChildren(...WRV.map(([k, lab]) => { const b = el('button', null, lab); b.type = 'button'; b.setAttribute('aria-pressed', wrView === k); b.onclick = () => { wrView = k; drawGraphs(); }; return b; })); });
@@ -680,7 +687,7 @@
     try { const u = new URL(location.href); u.searchParams.set('p', tag); history.replaceState(null, '', u); } catch (_) {}
     const order = (data && data.players || []).map((x) => x.tag), dir = Math.sign(order.indexOf(tag) - order.indexOf(prevSel)) || 1;
     document.body.style.setProperty('--dir', dir); document.body.classList.add('swap', 'intro'); clearTimeout(swapT); swapT = setTimeout(() => document.body.classList.remove('swap', 'intro'), 900);
-    document.body.classList.add('anim'); clearTimeout(animT); animT = setTimeout(() => document.body.classList.remove('anim'), 800); M.switching = true; render(); M.afterRender(true); };
+    document.body.classList.add('anim'); clearTimeout(animT); animT = setTimeout(() => document.body.classList.remove('anim'), 800); M.switching = true; try { render(); } catch (e) { M.toast('Erreur d\'affichage', 'bad'); } M.afterRender(true); };
   let A = null, B = null, animT;
 
   // ---------- theme ----------
@@ -706,7 +713,11 @@
     const ps = data.players; const p = player(); sel = p.tag;
 
     // hero
-    $('hWarn').hidden = !p.incomplete;
+    { const w = $('hWarn'), since = p.staleSince && Number.isFinite(Date.parse(p.staleSince)) ? ' (depuis le ' + DT.format(new Date(p.staleSince)) + ')' : '';
+      const msg = p.stale ? 'Les stats de ce joueur n\'ont pas pu être actualisées : ce sont les dernières données connues' + since + '.'
+        : p.recentStale ? 'Les derniers combats n\'ont pas pu être rechargés : les stats de combats datent d\'avant la dernière mise à jour.'
+        : p.incomplete ? 'Les combats n\'ont pas pu être chargés pour l\'instant : les stats de combats peuvent être incomplètes.' : '';
+      w.textContent = msg; w.hidden = !msg; }
     { const hn = $('hName'); if (window.ZFX && hn.dataset.t !== p.name) { hn.dataset.t = p.name; ZFX.glyphs(hn, p.name); } else if (!window.ZFX) hn.textContent = p.name; hn.style.color = p.nameColor || ''; }
     $('hMeta').textContent = '#' + p.tag + ' · Niveau ' + F(p.expLevel) + (p.prestige ? ' · Prestige total ' + F(p.prestige) : '');
     const av = $('hAva'); if (p.icon) { av.src = IMG.icon(p.icon); av.alt = 'Icône de ' + p.name; av.hidden = false; } else av.hidden = true;
@@ -924,7 +935,7 @@
     });
     try { drawGraphs(); } catch (e) { console.warn('graphs', e); }
     tick();
-    } catch (err) { console.error('render error', err); document.body.classList.remove('loading'); }
+    } catch (err) { console.error('render error', err); document.body.classList.remove('loading'); throw err; }
   }
 
   // ---------- "updated X min ago" ----------
@@ -938,25 +949,48 @@
 
   // ---------- load + auto-refresh every minute (data changes every ~5 min) ----------
   let rz; let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => data && drawGraphs(), 150); });
+  const validPlayer = (p) => p && typeof p.tag === 'string' && typeof p.name === 'string' && typeof p.trophies === 'number' && Array.isArray(p.brawlers) && p.progress && p.recent && Array.isArray(p.recent.list) && Array.isArray(p.recent.modes);
+  const validData = (d) => d && typeof d === 'object' && Number.isFinite(Date.parse(d.updatedAt)) && Array.isArray(d.players) && d.players.length > 0 && d.players.every(validPlayer);
+  const fetchJson = async (name, ms) => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 15000); try { return await fetch(name + '?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal }); } finally { clearTimeout(t); } };
+  let offlineMode = false;
   async function loadHistory() {
     try {
-      const r = await fetch('history.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return; const h = await r.json();
-      if (!hist || h.updatedAt !== hist.updatedAt) { hist = h; if (data) drawGraphs(); }
+      const r = await fetchJson('history.json'); if (!r.ok) return; const h = await r.json();
+      if (!h || !Array.isArray(h.points)) return;                                   // history is optional: ignore anything malformed
+      if (!hist || h.updatedAt !== hist.updatedAt) { const old = hist; hist = h; if (data) { try { drawGraphs(); } catch (e) { hist = old; console.warn('history', e); } } }
     } catch (_) { /* history is optional */ }
   }
-  async function load() {
+  // One refresh at a time: overlapping calls (timer, retry button, tab focus) share the same request.
+  let loadP = null;
+  function load() {
+    if (loadP) return loadP;
+    const rb = $('retry'); if (rb) rb.disabled = true;
+    loadP = doLoad().finally(() => { loadP = null; if (rb) rb.disabled = false; });
+    return loadP;
+  }
+  async function doLoad() {
     loadHistory();
     try {
-      const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) throw new Error(r.status);
-      const d = await r.json();
+      const r = await fetchJson('data.json');
+      const fromCache = r.headers.get('x-zth-cache') === '1';
+      if (!r.ok) throw new Error(r.status === 503 ? 'hors ligne' : 'HTTP ' + r.status);
+      let d; try { d = await r.json(); } catch (_) { throw new Error('JSON invalide'); }
+      if (!validData(d)) throw new Error('données incomplètes ou inattendues');
+      if (data && Date.parse(d.updatedAt) < Date.parse(data.updatedAt)) { offlineMode = fromCache; checkStale(); $('loadErr').hidden = true; return true; }   // an older copy never replaces newer data
       if (!data || d.updatedAt !== data.updatedAt) {
-        const first = !data, prevData = data, snap = M.snap(); if (first) document.body.classList.add('anim'); data = d; render(); document.body.classList.remove('loading'); M.afterData(prevData, d, snap, first);
+        const first = !data, prevData = data, snap = M.snap(); if (first) document.body.classList.add('anim');
+        data = d;
+        try { render(); } catch (err) { data = prevData; if (prevData) { try { render(); } catch (_) {} } throw err; }   // keep the last good data on screen
+        document.body.classList.remove('loading'); M.afterData(prevData, d, snap, first);
         if (first) { document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 1200); clearTimeout(animT); animT = setTimeout(() => document.body.classList.remove('anim'), 900); }
       }
-      $('loadErr').hidden = true; checkStale(); return true;
-    } catch (e) { $('loadErr').hidden = false; return false; }
+      offlineMode = fromCache; $('loadErr').hidden = true; checkStale(); return true;
+    } catch (e) {
+      console.warn('load failed:', e && e.message || e);
+      document.body.classList.remove('loading');
+      const m = $('loadErrMsg'); if (m) m.textContent = data ? 'Impossible d\'actualiser les stats pour l\'instant (' + (e && e.message || 'erreur') + '). Les dernières données connues restent affichées.' : 'Impossible de charger les stats (' + (e && e.message || 'erreur') + '). Vérifie ta connexion puis réessaie.';
+      $('loadErr').hidden = false; return false;
+    }
   }
   $('share').onclick = async () => {
     const p = data && player(); if (!p) return;
@@ -982,7 +1016,7 @@
     x.textBaseline = 'middle'; x.textAlign = 'left';
     drawStar(x, 95, 112, 44, 19, '#FFC93C', '#2A1600', 6);
     x.fillStyle = '#fff'; x.font = '400 54px ' + DISP; x.fillText('ZTH STATS', 150, 116);
-    x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '500 30px ' + SANS; x.fillText(new Date().toLocaleDateString('fr-CH'), W - 70, 116); x.textAlign = 'left';
+    x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '500 30px ' + SANS; x.fillText(new Date().toLocaleDateString('fr-CH', { timeZone: ZTZ }), W - 70, 116); x.textAlign = 'left';
     x.fillStyle = '#FFC93C'; fitText(x, p.name, 70, 290, W - 140, 120, DISP);
     x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '500 38px ' + SANS; x.fillText('#' + p.tag + '  ·  Niveau ' + F(p.expLevel), 72, 372);
     x.font = '400 150px ' + DISP; x.fillStyle = '#fff'; x.fillText('🏆', 70, 540); const tw = x.measureText('🏆  ').width;
@@ -1063,8 +1097,8 @@
   function repRange(list) {
     if (!list.length) return '';
     const a = battleDate(list[0].t), b = battleDate(list[list.length - 1].t), p2 = (n) => String(n).padStart(2, '0');
-    const hm = (d) => d.getHours() + 'h' + p2(d.getMinutes()), day = (d) => d.toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' });
-    return a.toDateString() === b.toDateString() ? day(a) + ', ' + hm(a) + ' → ' + hm(b) : day(a) + ' → ' + day(b);
+    const hm = (d) => { const z = zp(d); return z.h + 'h' + p2(z.mi); }, day = (d) => d.toLocaleDateString('fr-CH', { timeZone: ZTZ, day: 'numeric', month: 'short' });
+    return zDay(a) === zDay(b) ? day(a) + ', ' + hm(a) + ' → ' + hm(b) : day(a) + ' → ' + day(b);
   }
   function repText(p, list, short) {
     const s = repStats(list), name = String(p.name || '').replace(/^[^|]*\|/, '').trim() || p.name, NAME = name.toUpperCase();
@@ -1147,7 +1181,7 @@
     const by = (key) => { const m = {}; list.forEach((x) => { const o = m[x[key]] || (m[x[key]] = { k: x[key], n: 0, w: 0 }); o.n++; if (x.r === 'win') o.w++; }); return Object.values(m).map((o) => ({ ...o, wr: Math.round(100 * o.w / o.n) })); };
     const bw = by('b').filter((x) => x.n >= 6).sort((x, y) => y.wr - x.wr || y.n - x.n);
     if (bw.length) { const t = bw[0]; if (t.wr >= 50) out.push(['⭐', 'Point fort', repBrawler(t.k) + ' : ' + t.wr + ' % de victoires sur ' + t.n + ' combats.', 'good']); const w = bw[bw.length - 1]; if (bw.length > 1 && w.wr < 45) out.push(['🔧', 'À revoir', repBrawler(w.k) + ' : seulement ' + w.wr + ' % sur ' + w.n + ' combats.', 'bad']); }
-    const parts = [['le matin', 6, 12], ['l\'après-midi', 12, 18], ['le soir', 18, 24], ['la nuit', 0, 6]].map(([lab, h0, h1]) => { const l = list.filter((x) => { const h = battleDate(x.t).getHours(); return h >= h0 && h < h1; }); return { lab, n: l.length, wr: insRate(l) }; }).filter((x) => x.n >= 10).sort((x, y) => y.wr - x.wr);
+    const parts = [['le matin', 6, 12], ['l\'après-midi', 12, 18], ['le soir', 18, 24], ['la nuit', 0, 6]].map(([lab, h0, h1]) => { const l = list.filter((x) => { const h = zHour(x.t); return h >= h0 && h < h1; }); return { lab, n: l.length, wr: insRate(l) }; }).filter((x) => x.n >= 10).sort((x, y) => y.wr - x.wr);
     if (parts.length > 1 && parts[0].wr - parts[parts.length - 1].wr >= 12) out.push(['🕒', 'Meilleur moment', name + ' joue mieux ' + parts[0].lab + ' (' + parts[0].wr + ' %) que ' + parts[parts.length - 1].lab + ' (' + parts[parts.length - 1].wr + ' %).', '']);
     const md = by('m').filter((x) => x.n >= 8).sort((x, y) => y.wr - x.wr);
     if (md.length && md[0].wr >= 55) out.push(['🎮', 'Meilleur mode', mode(md[0].k) + ' : ' + md[0].wr + ' % sur ' + md[0].n + ' combats.', 'good']);
@@ -1167,7 +1201,7 @@
   async function renderSpectrum(p) {
     const card = $('specCard'); if (!card) return; const my = ++specSeq, arch = await repArchive(); if (my !== specSeq) return;
     const list = insMine(arch, p.tag), bins = Array.from({ length: 24 }, () => ({ n: 0, w: 0 }));
-    list.forEach((x) => { const h = battleDate(x.t).getHours(); bins[h].n++; if (x.r === 'win') bins[h].w++; });
+    list.forEach((x) => { const h = zHour(x.t); bins[h].n++; if (x.r === 'win') bins[h].w++; });
     let best = null; for (let a = 0; a <= 21; a++) { let n = 0, w = 0; for (let h = a; h < a + 3; h++) { n += bins[h].n; w += bins[h].w; } if (n >= 10) { const wr = w / n; if (!best || wr > best.wr || (wr === best.wr && n > best.n)) best = { a, b: a + 2, n, wr }; } }
     card.hidden = !best || list.length < 30; if (card.hidden) return;
     best.wr = Math.round(100 * best.wr); if (window.ZFX) ZFX.spectrum($('specC'), bins, best, $('specCap'), $('specHz'));
@@ -1185,7 +1219,7 @@
     const win = b.result === 'win', loss = b.result === 'loss', sd = /Showdown/i.test(b.mode || ''), wrap = el('div', 'bd ' + (win ? 'win' : loss ? 'loss' : ''));
     const head = el('div', 'bd-head'); if (b.brawlerId) head.append(img(IMG.brawler(b.brawlerId), 'bd-img', b.brawler || ''));
     const t = el('div', 'bd-t'); t.append(el('b', null, sd && b.rank ? 'Top ' + b.rank : win ? 'Victoire' : loss ? 'Défaite' : 'Égalité'), el('small', null, ((TYPES[b.type] || [])[0] ? TYPES[b.type][0] + ' · ' : '') + mode(b.mode || 'unknown'))); head.append(t); wrap.append(head);
-    const d = battleDate(b.time), rows = [['Carte', b.map || '—'], ['Brawler', b.brawler ? repBrawler(b.brawler) : '—'], ['Heure', d.toLocaleString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })]];
+    const d = battleDate(b.time), rows = [['Carte', b.map || '—'], ['Brawler', b.brawler ? repBrawler(b.brawler) : '—'], ['Heure', d.toLocaleString('fr-CH', { timeZone: ZTZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })]];
     if (b.trophyChange != null) rows.push(['Trophées', (b.trophyChange >= 0 ? '+' : '') + b.trophyChange + ' 🏆']);
     const dl = el('dl', 'bd-grid'); rows.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, v))); wrap.append(dl);
     const ctx = el('div', 'bd-ctx', 'Analyse du contexte…'); wrap.append(ctx); battleContext(b, ctx).catch(() => { ctx.hidden = true; });
@@ -1217,7 +1251,7 @@
   M.init();
   let curTab = 'overview';
   const scrolls = {}; let leaveT;
-  function setTab(t, fromUser) {
+  function setTab(t, fromUser, nav) {
     if (!TAB_LIST.includes(t)) t = 'overview';
     const prev = curTab, idx = TAB_LIST.indexOf(t);
     if (fromUser) scrolls[curTab] = scrollY;
@@ -1229,7 +1263,7 @@
     const apply = () => {
       document.querySelectorAll('.pane').forEach((pn) => { pn.classList.remove('leaving'); pn.classList.toggle('on', pn.dataset.pane === t); });
       try { localStorage.setItem('cf-tab', t); } catch (_) {}
-      try { history.replaceState(null, '', '#' + t); } catch (_) {}
+      try { if (fromUser && !nav && t !== prev) history.pushState(null, '', '#' + t); else history.replaceState(null, '', '#' + t); } catch (_) {}
       if (data) { try { drawGraphs(); } catch (_) {} }        // dimensionne les graphiques de la page devenue visible
       if (fromUser) scrollTo({ top: scrolls[t] || 0, behavior: 'instant' });
     };
@@ -1251,10 +1285,18 @@
   document.querySelectorAll('#cSeg button').forEach((b) => { b.onclick = () => setSub(b.dataset.sub); });
   (function initSub() { let h = '', sub = 'all'; try { h = location.hash.replace('#', ''); sub = localStorage.getItem('cf-sub') || 'all'; } catch (_) {} if (h === 'trophy' || h === 'ranked') sub = h; setSub(sub); })();
   (function initTab() { let t; try { t = location.hash.replace('#', '') || localStorage.getItem('cf-tab'); } catch (_) {} if (t === 'trophy' || t === 'ranked') t = 'combats'; if (t === 'classe') t = 'equipe'; setTab(TAB_LIST.includes(t) ? t : 'overview'); })();
+  addEventListener('hashchange', () => { const t = location.hash.replace('#', ''); if (TAB_LIST.includes(t) && t !== curTab) setTab(t, true, true); });   // bouton retour/avant du navigateur
 
   load();
   $('retry').onclick = () => load();
-  function checkStale() { const b = $('staleBar'); if (!b || !data) return; const m = Math.floor((Date.now() - new Date(data.updatedAt)) / 6e4); if (m < 30) { b.hidden = true; return; } b.hidden = false; b.textContent = '⚠️ Ces stats datent d\'il y a ' + (m < 120 ? m + ' min' : Math.round(m / 60) + ' h') + ' : la mise à jour automatique est peut-être en panne.'; }
+  function checkStale() {
+    const b = $('staleBar'); if (!b || !data) return; const msgs = [];
+    if (offlineMode) msgs.push('Hors ligne : ce sont les dernières stats enregistrées sur cet appareil.');
+    const m = Math.floor((Date.now() - new Date(data.updatedAt)) / 6e4);
+    if (m >= 30) msgs.push('Ces stats datent d\'il y a ' + (m < 120 ? m + ' min' : Math.round(m / 60) + ' h') + ' : la mise à jour automatique est peut-être en panne.');
+    const st = data.players.filter((x) => x.stale); if (st.length) msgs.push('Mise à jour partielle : ' + st.map((x) => x.name).join(', ') + ' n\'a pas pu être actualisé, ses dernières stats connues sont affichées.');
+    b.hidden = !msgs.length; b.textContent = msgs.join(' ');
+  }
   const plainHeads = () => document.querySelectorAll('h2').forEach((h) => { const n = h.firstChild; if (n && n.nodeType === 3) { const t = n.textContent.replace(/^[\p{Extended_Pictographic}\uFE0F\u200d\s]+/u, ''); if (t !== n.textContent) n.textContent = t; } });
   plainHeads(); setInterval(plainHeads, 1500);
   // Interface sans emojis : les textes dynamiques sont nettoyés au fur et à mesure (le rapport à copier garde ses emojis).
@@ -1265,10 +1307,12 @@
     walk(document.body);
     new MutationObserver((ms) => ms.forEach((m) => { if (m.type === 'characterData') { if (m.target.parentNode && m.target.parentNode.tagName !== 'TEXTAREA') fix(m.target); } else m.addedNodes.forEach(walk); })).observe(document.body, { childList: true, subtree: true, characterData: true });
   })();
-  setInterval(load, 60 * 1000); setInterval(checkStale, 60 * 1000);
+  setInterval(() => { if (!document.hidden) load(); }, 60 * 1000); setInterval(checkStale, 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); tick(); checkStale(); } });
+  addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v31';
+  const BUILD = 'v32';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

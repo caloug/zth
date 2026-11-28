@@ -15,6 +15,7 @@ const KEY = process.env.BS_API_KEY;
 const OUT = process.env.OUT_FILE || 'site/data.json';
 const HIST_OUT = process.env.HISTORY_OUT || OUT.replace(/[^/]+$/, 'history.json');
 const HIST_URL = process.env.HISTORY_URL || 'https://caloug.github.io/zth/history.json';
+const DATA_URL = process.env.DATA_URL || 'https://caloug.github.io/zth/data.json';
 const BAT_OUT = OUT.replace(/[^/]+$/, 'battles.json');
 const BAT_URL = process.env.BATTLES_URL || 'https://caloug.github.io/zth/battles.json';
 const WR_OUT = OUT.replace(/[^/]+$/, 'winrate.json');
@@ -26,25 +27,52 @@ if (!KEY && !process.env.BS_MOCK_DIR) {
   process.exit(1);
 }
 
+// ---- API client: timeout, retries with exponential backoff, 429/Retry-After, 5xx; 400/401/403/404 are permanent ----
+const TIMEOUT_MS = Number(process.env.BS_TIMEOUT_MS) || 15000;
+const MAX_ATTEMPTS = Number(process.env.BS_MAX_ATTEMPTS) || 4;
+const BACKOFF_MS = process.env.BS_BACKOFF_MS != null ? Number(process.env.BS_BACKOFF_MS) : 1000;
+const MAX_WAIT_MS = Number(process.env.BS_MAX_WAIT_MS) || 30000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function retryAfterMs(res) {
+  const h = res.headers.get('retry-after'); if (!h) return null;
+  if (/^\d+(\.\d+)?$/.test(h.trim())) return Math.round(Number(h) * 1000);
+  const t = Date.parse(h); return Number.isFinite(t) ? Math.max(0, t - Date.now()) : null;
+}
+const fail = (msg, permanent) => Object.assign(new Error(msg), { permanent: !!permanent });
 async function api(path) {
   if (process.env.BS_MOCK_DIR) {
     // Offline test mode: read <mockdir>/<path with / replaced>.json
     const file = `${process.env.BS_MOCK_DIR}/${path.replace(/[\/%]/g, '_')}.json`;
     return JSON.parse(await readFile(file, 'utf8'));
   }
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const res = await fetch(API + path, { headers: { Authorization: `Bearer ${KEY}`, Accept: 'application/json' } });
-    if (res.ok) {
-      const j = await res.json();
-      if (DUMP) { await mkdir(DUMP, { recursive: true }); await writeFile(`${DUMP}/${path.replace(/[\/%]/g, '_')}.json`, JSON.stringify(j)); }
-      return j;
+  let last;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    let wait = Math.min(MAX_WAIT_MS, BACKOFF_MS * 2 ** (attempt - 1));
+    try {
+      const res = await fetch(API + path, { headers: { Authorization: `Bearer ${KEY}`, Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (res.ok) {
+        let j; try { j = await res.json(); } catch (e) { throw fail(`invalid JSON from ${path}`); }
+        if (j == null || typeof j !== 'object') throw fail(`unexpected answer for ${path}`);
+        if (DUMP) { await mkdir(DUMP, { recursive: true }); await writeFile(`${DUMP}/${path.replace(/[\/%]/g, '_')}.json`, JSON.stringify(j)); }
+        return j;
+      }
+      const body = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160);
+      if (res.status === 404) throw fail(`Not found: ${path}`, true);
+      if (res.status === 403) throw fail(`Access denied (check the API key and its IP 45.79.218.79): ${body}`, true);
+      if (res.status === 400 || res.status === 401) throw fail(`API ${res.status} for ${path}: ${body}`, true);
+      if (res.status === 429) {
+        const ra = retryAfterMs(res);
+        if (ra != null && ra > MAX_WAIT_MS) throw fail(`API 429 for ${path}: Retry-After ${Math.round(ra / 1000)}s is too long, giving up`, true);
+        if (ra != null) wait = ra;
+      }
+      throw fail(`API ${res.status} for ${path}: ${body}`, !(res.status === 429 || res.status === 408 || res.status >= 500));
+    } catch (e) {
+      if (e.permanent) throw e;
+      last = e.name === 'TimeoutError' ? new Error(`timeout after ${TIMEOUT_MS} ms for ${path}`) : e;
+      if (attempt < MAX_ATTEMPTS) { console.warn(`retry ${attempt}/${MAX_ATTEMPTS - 1} for ${path} in ${wait} ms: ${last.message}`); await sleep(wait); }
     }
-    const body = await res.text();
-    if (res.status === 404) throw new Error(`Not found: ${path}`);
-    if (res.status === 403) throw new Error(`Access denied (check the API key and its IP 45.79.218.79): ${body.slice(0, 200)}`);
-    if (attempt === 3) throw new Error(`API ${res.status} for ${path}: ${body.slice(0, 200)}`);
-    await new Promise((r) => setTimeout(r, 1500 * attempt));
   }
+  throw new Error(`${last.message} (gave up after ${MAX_ATTEMPTS} attempts)`);
 }
 
 const color = (c) => typeof c === 'string' && /^0x[0-9a-f]{8}$/i.test(c) ? '#' + c.slice(4) : null;
@@ -86,13 +114,13 @@ async function loadStore(url, key, fileEnv) {
   let lastErr;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+      const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(20000) });
       if (res.status === 404) { console.log(`No ${key} yet at ${url}, starting fresh.`); return []; }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const j = await res.json();
       if (!Array.isArray(j[key])) throw new Error(`no ${key} array`);
       return j[key];
-    } catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 2000 * attempt)); }
+    } catch (e) { lastErr = e; await sleep((process.env.STORE_BACKOFF_MS != null ? Number(process.env.STORE_BACKOFF_MS) : 2000) * attempt); }
   }
   throw new Error(`Could not download ${url} (${lastErr.message}); stopping so it is not wiped.`);
 }
@@ -138,7 +166,7 @@ function weekSummary(tag, bs, history, now) {
   const tc = wk.filter((b) => typeof b.tc === 'number').reduce((s, b) => s + b.tc, 0);
   return { since: first ? first.t : null, battles: wk.length, wins, decided: dec.length, winRate: dec.length ? Math.round(wins / dec.length * 100) : null,
     ranked: wk.filter((b) => b.ty === 'soloRanked' || b.ty === 'teamRanked').length, trophies: delta('tr') ?? (wk.length ? tc : null), elo: delta('elo'),
-    brawler: topB, bestMap: maps[0] || null, days: new Set(wk.map((b) => bDate(b.t).toISOString().slice(0, 10))).size };
+    brawler: topB, bestMap: maps[0] || null, days: new Set(wk.map((b) => dayKey(b.t))).size };
 }
 
 // Keep every point from the last 48 h, the last point of each hour up to 30 days,
@@ -183,6 +211,7 @@ function mergeProfiles(main, alts) {
 async function main() {
   const history = await loadHistory();
   const oldBattles = await loadStore(BAT_URL, 'battles', 'BATTLES_FILE');
+  const prevPlayers = await loadStore(DATA_URL, 'players', 'DATA_FILE');
   const newBattles = [];
   const { players: tags, alts: altCfg = {} } = JSON.parse(await readFile('players.json', 'utf8'));
   const normTag = (t) => t.replace(/^#/, '').toUpperCase();
@@ -192,14 +221,16 @@ async function main() {
   const totalGadgets = all.reduce((s, b) => s + (b.gadgets || []).length, 0);
 
   const players = [];
-  const failed = [];
+  const failed = [];      // tags that could not be refreshed this run
+  const failures = [];    // { tag, error } for the site
+  const noFallback = [];  // failed AND no previous profile: publishing would silently drop them
   for (const raw of tags) {
     const tag = raw.replace(/^#/, '').toUpperCase();
     try {
       const p0 = await api(`/players/${enc(tag)}`);
       let log = { items: [] };
-      let incomplete = false;
-      try { log = await api(`/players/${enc(tag)}/battlelog`); } catch (e) { incomplete = true; console.warn(`battlelog ${tag}: ${e.message}`); }
+      let incomplete = false, mainLogFailed = false;
+      try { log = await api(`/players/${enc(tag)}/battlelog`); } catch (e) { incomplete = true; mainLogFailed = true; console.warn(`battlelog ${tag}: ${e.message}`); }
       log = { ...log, items: (log.items || []).map((it) => ({ ...it, _tag: tag })) };
       // secondary accounts: fetched strictly (a failure fails this player, so merged totals never silently drop)
       const altProfiles = [];
@@ -258,6 +289,8 @@ async function main() {
       const ranked = {};
       for (const [k, v] of Object.entries(p)) if (/rank/i.test(k) && (typeof v === 'number' || typeof v === 'string')) ranked[k] = v;
 
+      const prev = prevPlayers.find((q) => q.tag === tag);
+      const keepOld = mainLogFailed && prev && prev.recent; // battle log failed: keep the last known recent battles instead of publishing zeros
       players.push({
         tag,
         name: p.name,
@@ -284,9 +317,11 @@ async function main() {
         brawlersTotal: all.length,
         maxPower: myBrawlers.filter((b) => b.power === 11).length,
         topBrawler: top ? { name: top.name, trophies: top.trophies, id: top.id } : null,
-        lastBattle: battles[0]?.time || null,
-        currentStreak: streak,
-        recent: {
+        lastBattle: keepOld ? prev.lastBattle ?? null : battles[0]?.time || null,
+        currentStreak: keepOld ? prev.currentStreak ?? 0 : streak,
+        fetchedAt: new Date().toISOString(),
+        recentStale: keepOld ? (prev.recentStale || prev.fetchedAt || true) : undefined,
+        recent: keepOld ? prev.recent : {
           battles: battles.length,
           decided: decided.length,
           wins,
@@ -312,14 +347,16 @@ async function main() {
       console.log(`OK ${tag} ${p.name}: ${p.trophies} trophies`);
     } catch (e) {
       console.error(`FAILED ${tag}: ${e.message}`);
-      failed.push(tag);
+      failed.push(tag); failures.push({ tag, error: String(e.message).slice(0, 200) });
+      const prev = prevPlayers.find((q) => q.tag === tag);
+      if (prev) players.push({ ...prev, stale: true, staleSince: prev.staleSince || prev.fetchedAt || null, staleReason: String(e.message).slice(0, 200) });
+      else noFallback.push(tag);
     }
   }
 
-  if (!players.length) {
-    console.error('No player could be loaded, keeping the old data.');
-    process.exit(1);
-  }
+  // A run that would silently drop a player, or republish only old copies, must not be published.
+  if (noFallback.length) { console.error(`Unsafe to publish: no previous profile for ${noFallback.join(', ')}. Stopping so the site keeps the last good data.`); process.exit(1); }
+  if (!players.some((x) => !x.stale)) { console.error('No player could be refreshed, keeping the old data.'); process.exit(1); }
 
   // ---- extras (all optional: a failure here never breaks the update) ----
   const clubs = {};
@@ -351,7 +388,7 @@ async function main() {
   const allBrawlers = all.map((b) => ({ id: b.id, name: b.name }));
 
   // ---- battle store: merge, dedupe, keep BAT_DAYS days ----
-  const nowMs = Date.now(); const seen = new Set(); const store = [];
+  const nowMs = process.env.ZTH_NOW ? Date.parse(process.env.ZTH_NOW) : Date.now(); const seen = new Set(); const store = [];
   for (const b of [...newBattles, ...oldBattles]) { const k = b.g + b.t; if (seen.has(k) || !b.t || nowMs - bDate(b.t).getTime() > BAT_DAYS * 864e5) continue; seen.add(k); store.push(b); }
   store.sort((a, z) => bDate(a.t) - bDate(z.t));
   const tracked = store.length ? store[0].t : null;
@@ -388,7 +425,7 @@ async function main() {
   const wrPoints = [...wrMap.entries()].map(([k, pp]) => ({ k, p: pp })).sort((a, z) => a.k < z.k ? -1 : 1).slice(-24);
   for (const pl of players) pl.wrLog.month = wrPoints.map((x) => ({ k: x.k, ...(x.p[pl.tag] || { rw: 0, rl: 0, lw: 0, ll: 0 }) })).filter((mb) => mb.rw + mb.rl + mb.lw + mb.ll > 0);
 
-  const out = { updatedAt: new Date().toISOString(), players, failed, clubs, rotation, boards, brawlerBoards, allBrawlers, team, tracked };
+  const out = { updatedAt: new Date().toISOString(), players, failed, failures, partial: failed.length > 0 || undefined, clubs, rotation, boards, brawlerBoards, allBrawlers, team, tracked };
   await mkdir(OUT.replace(/\/[^/]+$/, ''), { recursive: true });
   await writeFile(OUT, JSON.stringify(out, null, 1));
   const pt = { t: out.updatedAt, p: {} };
@@ -401,11 +438,11 @@ async function main() {
   await writeFile(OUT, JSON.stringify(out, null, 1));
   await writeFile(BAT_OUT, JSON.stringify({ updatedAt: out.updatedAt, battles: store }));
   console.log(`Battles: ${store.length} saved (${newBattles.length} in this run's logs)`);
-  await notify(out, points);
+  try { await notify(out, points); } catch (e) { console.warn('notify failed (ignored): ' + e.message); }
   await writeFile(HIST_OUT, JSON.stringify({ updatedAt: out.updatedAt, points }));
   await writeFile(WR_OUT, JSON.stringify({ updatedAt: out.updatedAt, points: wrPoints }));
   console.log(`History: ${points.length} points`);
   console.log(`Wrote ${OUT} with ${players.length} players${failed.length ? `, failed: ${failed.join(', ')}` : ''}`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => { console.error(e && e.stack || e); process.exit(1); });

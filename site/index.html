@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="favicon-64.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#6C3BFF">
+<meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -46,7 +46,7 @@
       </div>
     </div>
   </header>
-  <p class="err" id="loadErr" hidden>Impossible de charger les stats pour l'instant. Les dernières données connues restent affichées. <button class="btn" id="retry" type="button">Réessayer</button> Nouvel essai automatique dans 1 minute.</p>
+  <p class="err" id="loadErr" hidden role="alert"><span id="loadErrMsg">Impossible de charger les stats pour l'instant. Les dernières données connues restent affichées.</span> <button class="btn" id="retry" type="button">Réessayer</button> Nouvel essai automatique dans 1 minute.</p>
   <p class="warnbox" id="staleBar" hidden></p>
 
   <section class="hero">
