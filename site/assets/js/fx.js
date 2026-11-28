@@ -21,11 +21,11 @@
   const FS = 'precision mediump float; uniform vec2 r; uniform float t;' +
     'float rb(vec2 u,float off,float f1,float f2,float ph,float w){float y=.5+off+.16*sin(u.x*f1+t*.35+ph)+.09*sin(u.x*f2-t*.22+ph*1.7);return smoothstep(w,0.,abs(u.y-y));}' +
     'void main(){vec2 u=gl_FragCoord.xy/r;float a=rb(u,.06,3.1,7.3,0.,.11),b=rb(u,-.04,2.3,5.9,2.1,.13),c=rb(u,0.,3.9,8.1,4.2,.09);' +
-    'vec3 col=a*vec3(.388,.400,.945)+b*vec3(.545,.361,.965)+c*vec3(.133,.827,.933);' +
-    'col+=.12*exp(-pow(length((u-.5)*vec2(1.,1.6)),2.)*4.)*vec3(.39,.4,.95);' +
+    'vec3 col=a*vec3(.937,.137,.235)+b*vec3(.560,.050,.150)+c*vec3(.980,.380,.220);' +
+    'col+=.12*exp(-pow(length((u-.5)*vec2(1.,1.6)),2.)*4.)*vec3(.90,.15,.22);' +
     'float al=clamp(max(max(col.r,col.g),col.b),0.,1.);gl_FragColor=vec4(col,al);}';
   function ribbons2d(cv) {
-    const c = cv.getContext('2d'), cols = ['rgba(99,102,241,.5)', 'rgba(139,92,246,.42)', 'rgba(34,211,238,.38)'], P = [[.06, 3.1, 7.3, 0], [-.04, 2.3, 5.9, 2.1], [0, 3.9, 8.1, 4.2]];
+    const c = cv.getContext('2d'), cols = ['rgba(239,35,60,.5)', 'rgba(143,13,38,.45)', 'rgba(250,97,56,.36)'], P = [[.06, 3.1, 7.3, 0], [-.04, 2.3, 5.9, 2.1], [0, 3.9, 8.1, 4.2]];
     loop(cv, (t, w, h) => { c.clearRect(0, 0, w, h); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = h * .07;
       P.forEach(([off, f1, f2, ph], i) => { c.strokeStyle = cols[i]; c.beginPath(); for (let x = 0; x <= w; x += 8) { const u = x / w, y = .5 + off + .16 * Math.sin(u * f1 + t * .35 + ph) + .09 * Math.sin(u * f2 - t * .22 + ph * 1.7); x ? c.lineTo(x, h * (1 - y)) : c.moveTo(x, h * (1 - y)); } c.stroke(); }); });
   }

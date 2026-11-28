@@ -254,6 +254,7 @@
       const award = (t, e, x, v) => { if (!x) return; const a = el('div', 'award'); a.append(el('div', 'e', e), el('div', 't', t), el('div', 'n', x.name), el('div', 'v', v)); hi.append(a); };
       const best = (f, ok = () => true) => [...wks].filter((x) => ok(x) && f(x) != null).sort((a, b) => f(b) - f(a))[0];
       const mvp = best((x) => x.week.trophies, (x) => x.week.trophies > 0); award('MVP trophées', '🏆', mvp, mvp && sg(mvp.week.trophies, ' trophées'));
+      { const mb = $('mvpBand'); if (mb) { mb.hidden = !mvp; if (mvp) { $('mvpName').textContent = mvp.name; $('mvpSub').textContent = sg(mvp.week.trophies, ' trophées') + ' cette semaine'; } } }
       const act = best((x) => x.week.battles, (x) => x.week.battles > 0); award('Le plus actif', '🎮', act, act && F(act.week.battles) + ' combats');
       const acc = best((x) => x.week.winRate, (x) => x.week.decided >= 5); award('Meilleur % de victoires', '🎯', acc, acc && acc.week.winRate + ' % sur ' + acc.week.decided + ' combats');
       const rk = best((x) => x.week.elo, (x) => x.week.elo > 0); award('Plus gros gain en classé', '⚔️', rk, rk && sg(rk.week.elo, ' points'));
@@ -1267,7 +1268,7 @@
   setInterval(load, 60 * 1000); setInterval(checkStale, 60 * 1000);
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v30';
+  const BUILD = 'v31';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

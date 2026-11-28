@@ -1,0 +1,128 @@
+/* noir.css — « rouge noir » : noir pur, un accent rouge #ef233c, voile bordeaux en haut, étoiles et grille discrètes,
+   navigation en pilule de verre, bouton principal à bordure conique lumineuse, titres Manrope dégradés. Dernière couche. */
+@font-face { font-family: "Manrope"; font-weight: 600; font-display: swap; src: url("../../fonts/manrope-600.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 700; font-display: swap; src: url("../../fonts/manrope-700.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 800; font-display: swap; src: url("../../fonts/manrope-800.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("../../fonts/inter-600.woff2") format("woff2"); }
+@property --gradient-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+
+:root, body, body.light {
+  --bg: #000; --bg2: #09090B; --panel: #000; --panel2: #09090B; --flat: #09090B; --grid: #18181B;
+  --fg: #fff; --muted: #A1A1AA; --line: rgba(255,255,255,.10); --line2: rgba(255,255,255,.06);
+  --accent: #EF233C; --accent-press: #B91C1C; --accent-t: #FF5468; --pill-a: #EF233C; --pill-b: #EF233C; --bad: #FF8A96; --ok: #3DDC84;
+  --r: 12px; --r-s: 9999px; --g-bg: rgba(0,0,0,.6); --g-line: rgba(255,255,255,.10);
+  --font-head: "Manrope", "Inter", system-ui, sans-serif; --dock-txt: #A1A1AA;
+}
+body.light { --bg: #fff; --bg2: #FAFAFA; --panel: #fff; --panel2: #F4F4F5; --flat: #F4F4F5; --grid: #E4E4E7; --fg: #09090B; --muted: #52525B; --line: rgba(9,9,11,.12); --line2: rgba(9,9,11,.07);
+  --accent: #D91B33; --accent-press: #B91C1C; --accent-t: #D91B33; --pill-a: #D91B33; --pill-b: #D91B33; --bad: #C81E3A; --g-bg: rgba(255,255,255,.8); --g-line: rgba(9,9,11,.12); --dock-txt: #52525B; }
+html body { background: var(--bg); }
+::selection { background: var(--accent); color: #fff; }
+
+/* décor global : voile bordeaux, halo, grille masquée, étoiles qui montent lentement */
+.bg-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, #1A0505, #000 70%); }
+.bg-fx::before { content: ""; position: absolute; left: 50%; top: 50%; width: 800px; height: 800px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(220,38,38,.05); filter: blur(120px); }
+.bg-fx::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px); background-size: 40px 40px; -webkit-mask-image: radial-gradient(circle at center, #000 40%, transparent 80%); mask-image: radial-gradient(circle at center, #000 40%, transparent 80%); }
+.bg-fx i { position: absolute; top: 0; left: 0; background: transparent; opacity: .55; }
+.stars-1 { width: 1px; height: 1px; box-shadow: 234px 124px #fff, 654px 345px #fff, 876px 12px #fff, 1200px 800px #fff, 400px 1500px #fff, 1800px 200px #fff, 100px 1000px #fff, 900px 1900px #fff, 500px 600px #fff, 1400px 100px #fff, 300px 400px #fff, 1600px 1200px #fff; animation: animStar 50s linear infinite; }
+.stars-2 { width: 2px; height: 2px; box-shadow: 123px 456px #fff, 789px 234px #fff, 456px 890px #fff, 1100px 300px #fff, 200px 1200px #fff, 1500px 500px #fff, 600px 1700px #fff, 1300px 900px #fff; animation: animStar 80s linear infinite; }
+@keyframes animStar { from { transform: translateY(0); } to { transform: translateY(-2000px); } }
+body.light .bg-fx { display: none; }
+.wrap { position: relative; z-index: 1; }
+.gradient-blur { position: fixed; z-index: 40; inset: 0 0 auto 0; height: 96px; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,.8), transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
+body.light .gradient-blur { display: none; }
+
+/* typographie : Manrope pour les titres et les chiffres, Inter pour le texte */
+.hero .name, .hero .tro-num, .hero .tro-n, .big, .wr, .wr-num, .rk-n, .award .n, .cal-title, .ev-m, .band-red h3, .splash p, .foot-big { font-family: var(--font-head); }
+.kicker, .lbl, .tro-lbl, h3.sub, .tg, .pill, .btn, .dk-tx, .toast, .rep-note, .bd-grid dt, .award .t, .stat-l { font-family: var(--font-ui); font-weight: 600; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.chip, .seg button, .flt button, .rng button { font-family: var(--font-ui); font-weight: 600; font-size: 12.5px; letter-spacing: .01em; text-transform: none; }
+.kicker, h3.sub { color: var(--accent); }
+.hero .kicker { color: var(--accent-t); opacity: 1; }
+.dk-tx { font-size: 10px; letter-spacing: .08em; }
+
+/* titres de bandes : numéro rouge + titre Manrope blanc + filet */
+.pane > .card:not(.intro-card) > h2, .pane > .card > .ghead > h2, .pane > .two > .card > h2 { font-family: var(--font-head); font-weight: 700; font-size: 18px; letter-spacing: -.01em; text-transform: none; color: var(--fg); }
+.pane > .card:not(.intro-card) > h2::before, .pane > .card > .ghead > h2::before, .pane > .two > .card > h2::before { color: var(--accent); font: 600 11px/1 var(--font-ui); letter-spacing: .12em; margin-right: -4px; }
+.pane > .card:not(.acc):not(.intro-card), .pane > .two > .card { border-top-color: var(--line); }
+
+/* cartes : noir, filet blanc 10 %, coins 12 px, halo rouge discret au survol */
+html body .card, html body .modal, html body .menu, html body .toast, html body .ach, html body .warnbox, html body .err { background: #000; border: 1px solid var(--line); border-radius: var(--r); box-shadow: none; }
+body.light .card, body.light .modal, body.light .menu { background: #fff; }
+html body .modal { background: #09090B; } body.light .modal { background: #fff; }
+.pane > .grid { gap: 12px; background: transparent; border: 0; }
+.pane > .grid > .card { background: linear-gradient(180deg, rgba(24,24,27,.5), #000); border: 1px solid var(--line); border-radius: var(--r); transition: border-color .2s ease; position: relative; overflow: hidden; }
+.pane > .grid > .card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s ease; background: radial-gradient(circle at top right, var(--accent), transparent 70%); }
+@media (hover: hover) { .pane > .grid > .card:hover { border-color: rgba(255,255,255,.2); } .pane > .grid > .card:hover::after { opacity: .10; } }
+.pane > .grid > .card:first-child { grid-column: span 2; }
+body.light .pane > .grid > .card { background: #fff; }
+html body .tile-fx { border-bottom-color: var(--line2); }
+html body .avatar, html body .bd-head, html body .bd-ctx, html body .ins, html body .award, html body .bc, html body .ev, html body .pod-row, html body .tablewrap, html body .rep-txt { border-radius: var(--r); }
+html body .award { background: #000; } body.light .award { background: #fff; }
+html body .track, html body .prog-bar, html body .tg, html body .pill, html body .dock-pill i { border-radius: 9999px; }
+.fill, .prog-fill, .track > i { background: var(--fg) !important; opacity: .85; border-radius: 9999px; }
+.hero .prog-fill { background: var(--accent) !important; opacity: 1; }
+
+/* héros : rubans rouges, titre en dégradé blanc, pastille « en direct » */
+html body .hero, html body.light .hero { border-radius: var(--r); border: 1px solid var(--line); background: #000; }
+.hero .name .g, .hero .tro-num .g { background: linear-gradient(180deg, #fff 45%, rgba(255,255,255,.4)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.hero .name { font-weight: 700; letter-spacing: -.045em; line-height: .95; }
+.hero .tro-num, .hero .tro-n { font-weight: 700; letter-spacing: -.04em; }
+.hero .kicker::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--accent); transform: rotate(45deg); border-radius: 1px; vertical-align: 1px; }
+html body .avatar { border: 1px solid var(--line); }
+.live, .sdot.on { position: relative; } .tb-status .live { background: var(--accent); box-shadow: none; }
+.tb-status .live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); opacity: .75; animation: ping 1.8s cubic-bezier(0, 0, .2, 1) infinite; }
+.tb-status .live.warn { background: #FF9F1C; } .tb-status .live.warn::after, .tb-status .live.dead::after { display: none; } .tb-status .live.dead { background: var(--bad); }
+@keyframes ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+
+/* navigation : pilules de verre flottantes */
+html body .topbar { margin: 0 0 0; top: 10px; border: 1px solid var(--line); border-radius: 9999px; padding: 8px 8px 8px 16px; background: var(--g-bg); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 24px 48px -24px rgba(0,0,0,.8); }
+.tb-brand .logo { display: none; }
+.tb-brand::before { content: ""; width: 14px; height: 14px; flex: none; background: var(--accent); border-radius: 2px; transform: rotate(45deg); margin-right: 4px; }
+.tb-brand span { font-family: var(--font-head); font-weight: 700; font-size: 16px; letter-spacing: -.01em; } .tb-brand b { color: var(--fg); font-weight: 800; }
+html body .icon-btn { border-radius: 9999px; background: rgba(255,255,255,.05); }
+html body .dock { border-radius: 9999px; padding: 6px; background: var(--g-bg); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 24px 48px -16px rgba(0,0,0,.9); }
+html body .dock-btn { border-radius: 9999px; }
+html body .dock-pill i { background: var(--accent) !important; box-shadow: 0 6px 24px -8px rgba(239,35,60,.7); }
+html body .dock-btn.on, html body .dock-btn.on .dk-tx { color: #fff; }
+html body .menu { border-radius: var(--r); } html body .menu-item { border-radius: 8px; }
+
+/* boutons : secondaire zinc arrondi ; principal = bordure conique rouge qui tourne */
+html body .btn { border-radius: 9999px; background: #18181B; border: 1px solid #27272A; color: #D4D4D8; font-weight: 700; padding: 0 20px; }
+html body .btn:hover:not(:disabled) { background: #27272A; color: #fff; border-color: #3F3F46; }
+body.light .btn { background: #F4F4F5; border-color: #E4E4E7; color: #27272A; } body.light .btn:hover:not(:disabled) { background: #E4E4E7; color: #000; }
+html body .btn.pri, html body #repBtn, html body .btn.pri:hover:not(:disabled) {
+  --gradient-angle: 0deg; position: relative; isolation: isolate; color: #fff; border: 2px solid transparent; border-radius: 9999px; padding: 0 24px;
+  background: linear-gradient(#000, #000) padding-box, conic-gradient(from var(--gradient-angle), transparent 0%, var(--accent) 5%, var(--accent) 15%, var(--accent) 30%, transparent 40%, transparent 100%) border-box;
+  animation: borderSpin 2.5s linear infinite; }
+body.light .btn.pri, body.light #repBtn { background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from var(--gradient-angle), transparent 0%, var(--accent) 5%, var(--accent) 15%, var(--accent) 30%, transparent 40%, transparent 100%) border-box; color: #09090B; }
+html body .btn.pri:active { filter: brightness(.9); }
+@keyframes borderSpin { to { --gradient-angle: 360deg; } }
+html body .chip, html body .seg, html body .flt, html body .rng, html body .chips .chip { border-radius: 9999px; }
+html body .chip, html body .flt, html body .rng, html body .seg { background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+html body .chips .chip, html body .flt button, html body .rng button, html body .seg button { border-radius: 9999px; }
+html body .chip[aria-pressed="true"], html body .chip.on, html body .flt button[aria-pressed="true"], html body .rng button[aria-pressed="true"] { background: var(--accent) !important; border-color: var(--accent); color: #fff; }
+html body .seg-pill i { border-radius: 9999px; background: var(--accent) !important; }
+html body .flt, html body .rng, html body .seg { padding: 3px; gap: 2px; }
+html body select, html body .gd-in { border-radius: 9999px; background: rgba(255,255,255,.05); border: 1px solid var(--line); } html body .gd-in:focus, html body select:focus { border-color: var(--accent); outline: none; }
+
+/* bandeau rouge plein : MVP de la semaine */
+.band-red { margin-inline: -16px; padding: 40px 24px; background: var(--accent); color: #000; text-align: center; border-radius: 0; }
+.band-red .band-k { margin: 0 0 12px; font: 700 11px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; color: rgba(0,0,0,.7); }
+.band-red h3 { margin: 0 0 8px; font-weight: 800; font-size: clamp(2rem, 8vw, 3.5rem); letter-spacing: -.03em; line-height: 1.05; color: #000; }
+.band-red p:last-child { margin: 0; font-weight: 600; font-size: 16px; color: rgba(0,0,0,.75); }
+body.light .band-red { color: #fff; } body.light .band-red h3, body.light .band-red p:last-child { color: #fff; } body.light .band-red .band-k { color: rgba(255,255,255,.8); }
+
+/* pied de page : grand ZTH en contour */
+.foot-big { margin: 24px 0 8px; text-align: center; font-weight: 800; letter-spacing: -.05em; line-height: 1; font-size: 28vw; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.1); user-select: none; pointer-events: none; }
+@media (min-width: 1000px) { .foot-big { font-size: 15rem; } }
+body.light .foot-big { -webkit-text-stroke: 1px rgba(9,9,11,.12); }
+.splash p i { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .bg-fx i, .tb-status .live::after, html body .btn.pri, html body #repBtn { animation: none !important; } }
+html[data-motion="off"] .bg-fx i, html[data-motion="off"] .tb-status .live::after, html[data-motion="off"] .btn.pri, html[data-motion="off"] #repBtn { animation: none !important; }
+
+/* l'or devient neutre : la seule couleur vive est le rouge d'accent */
+:root, body { --y: #E4E4E7; } body.light { --y: #27272A; }
+.wrap { z-index: auto; }
+.spec { border-radius: var(--r); overflow: hidden; }
+html body .award .v, html body .award .n { color: var(--fg); }
+body.light .warnbox, body.light .err, body.light .ach, body.light .toast { background: #fff; color: var(--fg); }
+body.light .pane > .grid > .card, body.light .award { color: var(--fg); }

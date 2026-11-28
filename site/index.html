@@ -25,9 +25,12 @@
 <link rel="stylesheet" href="assets/css/bars.css">
 <link rel="stylesheet" href="assets/css/clean.css">
 <link rel="stylesheet" href="assets/css/kiln.css">
+<link rel="stylesheet" href="assets/css/noir.css">
 </head>
 <body class="loading">
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
+<div class="bg-fx" aria-hidden="true"><i class="stars-1"></i><i class="stars-2"></i></div>
+<div class="gradient-blur" aria-hidden="true"></div>
 <div class="wrap">
   <header class="topbar" id="topbar">
     <div class="tb-brand"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span><b>ZTH</b> Stats</span></div>
@@ -95,6 +98,7 @@
 
   <section class="card" id="insCard" data-tab="overview" data-o="1.2" hidden><h2 id="insT">Analyse</h2><div class="ins-l" id="insL"></div><p class="note">Calculée automatiquement sur les combats archivés des 60 derniers jours.</p></section>
   <section class="card" id="specCard" data-tab="overview" data-o="1.3" hidden><h2 id="specT">Activité par heure</h2><div class="spec"><canvas id="specC" role="img" aria-label="Combats joués par heure de la journée, meilleure plage horaire en surbrillance"></canvas><span class="spec-cap" id="specCap"></span><span class="spec-hz" id="specHz"></span></div><p class="note">Barres : combats joués à chaque heure (60 derniers jours). Le cadre marque la plage de 3 h où le taux de victoire est le meilleur.</p></section>
+  <section class="band-red" id="mvpBand" data-tab="overview" data-o="1.4" hidden><p class="band-k">MVP de la semaine</p><h3 id="mvpName"></h3><p id="mvpSub"></p></section>
   <section class="card" id="rankedCard" data-tab="overview" data-o="1.5" hidden>
     <h2>Classé</h2>
     <div id="ranked"></div>
@@ -256,6 +260,7 @@
     <p class="note">Touche une ligne pour voir ce joueur. « Victoires récentes » : les 25 derniers combats ; au Survivant, finir dans le top 4 (solo) ou top 2 (duo/trio) compte comme victoire.</p>
   </section>
 
+  <div class="foot-big" aria-hidden="true">ZTH</div>
   <p class="foot">Données de l'API officielle Brawl Stars, actualisées toutes les 5 minutes environ. Images : <a href="https://brawlify.com" style="color:inherit">Brawlify</a>.<br>Ces stats sont publiques : toute personne qui a le lien peut les voir (tags, combats récents, heures de jeu). Pour retirer un joueur, il suffit de le demander à C.A.<br><button type="button" class="lnk" id="motionToggle">Animations : activées</button><br>
     <span class="legal">Ce contenu n'est pas affilié à Supercell, ni approuvé, sponsorisé ou spécifiquement validé par Supercell, et Supercell n'en est pas responsable. Pour plus d'informations, voir la <a href="https://supercell.com/fan-content-policy" style="color:inherit">Politique de contenu des fans de Supercell</a>.</span></p>
 </div>
