@@ -563,8 +563,9 @@
     o.brand = () => {
       const sp = document.getElementById('splash'); if (!sp) return; let seenB = null; try { seenB = sessionStorage.getItem('zth-brand'); sessionStorage.setItem('zth-brand', '1'); } catch (_) {}
       if (seenB || calm()) { sp.remove(); return; }
-      const done = () => { if (!sp.isConnected) return; sp.classList.add('out'); setTimeout(() => sp.remove(), 200); }; o.splashDone = done;
-      sp.addEventListener('click', done); document.addEventListener('keydown', done, { once: true }); setTimeout(done, 400);
+      if (window.ZFX) ZFX.introUntil = Date.now() + 2050;
+      const done = () => { if (!sp.isConnected) return; if (window.ZFX) ZFX.introUntil = 0; sp.classList.add('out'); setTimeout(() => sp.remove(), 250); };
+      sp.addEventListener('click', done); document.addEventListener('keydown', done, { once: true }); setTimeout(() => { if (sp.isConnected) sp.remove(); }, 2700);
     };
     o.init = () => { applyOff(); o.brand(); setTimeout(() => { o.info(document.getElementById('wrT'), 'Taux calculé sur les combats archivés des 60 derniers jours. Le nombre de victoires et de défaites est toujours affiché à côté.'); o.info(document.getElementById('mbT'), 'Sous 10 combats avec un brawler sur une map, le résultat est une tendance provisoire : trop peu de parties pour conclure.'); o.info(document.querySelector('#podium') && document.querySelector('#podium').closest('section').querySelector('h2'), 'Gain de trophées sur les 7 derniers jours, d\'après l\'historique enregistré par le site.'); }, 0); };
     return o;
@@ -705,7 +706,7 @@
 
     // hero
     $('hWarn').hidden = !p.incomplete;
-    $('hName').textContent = p.name; $('hName').style.color = p.nameColor || '';
+    { const hn = $('hName'); if (window.ZFX && hn.dataset.t !== p.name) { hn.dataset.t = p.name; ZFX.glyphs(hn, p.name); } else if (!window.ZFX) hn.textContent = p.name; hn.style.color = p.nameColor || ''; }
     $('hMeta').textContent = '#' + p.tag + ' · Niveau ' + F(p.expLevel) + (p.prestige ? ' · Prestige total ' + F(p.prestige) : '');
     const av = $('hAva'); if (p.icon) { av.src = IMG.icon(p.icon); av.alt = 'Icône de ' + p.name; av.hidden = false; } else av.hidden = true;
     const pills = $('hPills'); pills.replaceChildren();
@@ -824,7 +825,7 @@
     rc.brawlers.forEach((m, i) => { const id = bid(m.name); bd.append(barRow(m.name, m.battles, bMax, PAL[i % PAL.length], null, id ? IMG.brawler(id) : null)); });
     if (!rc.brawlers.length) bd.append(el('p', 'empty', 'Aucun combat récent.'));
 
-    renderExtras(p, ps); renderInsights(p);
+    renderExtras(p, ps); renderInsights(p); renderSpectrum(p);
 
     // awards
     const aw = $('awards'); aw.replaceChildren();
@@ -1161,6 +1162,15 @@
     $('insT').textContent = 'Analyse de ' + name;
     items.forEach(([ic, t, tx, tone]) => { const r = el('div', 'ins ' + tone); r.append(el('span', 'ins-i', ic)); const d = el('div'); d.append(el('b', null, t), el('p', null, tx)); r.append(d); box.append(r); });
   }
+  let specSeq = 0;
+  async function renderSpectrum(p) {
+    const card = $('specCard'); if (!card) return; const my = ++specSeq, arch = await repArchive(); if (my !== specSeq) return;
+    const list = insMine(arch, p.tag), bins = Array.from({ length: 24 }, () => ({ n: 0, w: 0 }));
+    list.forEach((x) => { const h = battleDate(x.t).getHours(); bins[h].n++; if (x.r === 'win') bins[h].w++; });
+    let best = null; for (let a = 0; a <= 21; a++) { let n = 0, w = 0; for (let h = a; h < a + 3; h++) { n += bins[h].n; w += bins[h].w; } if (n >= 10) { const wr = w / n; if (!best || wr > best.wr || (wr === best.wr && n > best.n)) best = { a, b: a + 2, n, wr }; } }
+    card.hidden = !best || list.length < 30; if (card.hidden) return;
+    best.wr = Math.round(100 * best.wr); if (window.ZFX) ZFX.spectrum($('specC'), bins, best, $('specCap'), $('specHz'));
+  }
   async function battleContext(b, box) {
     const arch = await repArchive(), list = insMine(arch, sel), i = list.findIndex((x) => x.t === b.time && x.m === b.mode && x.mp === b.map);
     const out = []; if (i >= 0) {
@@ -1193,12 +1203,14 @@
     inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); grid.querySelectorAll('a').forEach((a) => { a.style.display = !q || a.dataset.n.includes(q) ? '' : 'none'; }); });
   })();
   const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist'];
+  window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.ribbons(document.getElementById('heroFx')); ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
   (function layoutTabs() {
     TAB_LIST.forEach((t) => {
       const pane = document.querySelector(`.pane[data-pane="${t}"]`); if (!pane) return;
       [...document.querySelectorAll(`[data-tab="${t}"][data-o]`)].sort((a, b) => (+a.dataset.o) - (+b.dataset.o)).forEach((el) => pane.appendChild(el));
     });
     const g = $('graphs'); if (g) g.remove(); // its charts have been moved out
+    if (window.ZFX) ZFX.reveal();
   })();
 
   M.init();
@@ -1255,7 +1267,7 @@
   setInterval(load, 60 * 1000); setInterval(checkStale, 60 * 1000);
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v29';
+  const BUILD = 'v30';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });
