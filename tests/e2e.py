@@ -9,6 +9,10 @@ TMP = tempfile.mkdtemp(prefix='zth-e2e-'); SITE = os.path.join(TMP, 'site')
 shutil.copytree(os.path.join(ROOT, 'site'), SITE)
 subprocess.run(['node', os.path.join(ROOT, 'tests/make-fixture.mjs'), SITE], check=True, stdout=subprocess.DEVNULL)
 GOOD = json.load(open(os.path.join(SITE, 'data.json')))
+from PIL import Image, ImageDraw   # a blue profile icon served from the local /cdn path (the site uses /cdn on localhost)
+os.makedirs(os.path.join(SITE, 'cdn/profile-icons/regular'), exist_ok=True)
+ic = Image.new('RGBA', (96, 96), (12, 20, 40, 255)); dr = ImageDraw.Draw(ic); dr.ellipse((12, 12, 84, 84), fill=(30, 110, 255, 255)); dr.rectangle((36, 36, 60, 60), fill=(255, 255, 255, 255))
+ic.save(os.path.join(SITE, 'cdn/profile-icons/regular/28000001.png'))
 
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -52,6 +56,14 @@ with sync_playwright() as pw:
         xs = p.evaluate("[...document.querySelectorAll('#mapBr .mb-br')].map((e) => Math.round(e.getBoundingClientRect().left))")
         check(f'A8 best brawler per map: brawler column aligned on every row at {vw}px', len(xs) > 1 and len(set(xs)) == 1, xs)
     p.set_viewport_size({'width': 390, 'height': 844}); settle(p, 400)
+    def accent(): return p.evaluate("(() => { const v = getComputedStyle(document.body).getPropertyValue('--accent').trim(); const m = v.match(/^#(..)(..)(..)$/); if (!m) return [v, null]; const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [v, Math.round((h * 60 + 360) % 360)]; })()")
+    settle(p, 800); a1 = accent()
+    check('A9 theme follows the player icon (blue icon -> blue accent)', a1[1] is not None and 200 <= a1[1] <= 240 and p.evaluate("document.body.dataset.iconTheme") == 'on', a1)
+    p.evaluate("[...document.querySelectorAll('[data-tag], .chip')].find((e) => /AAA111|P_AAA/.test(e.textContent + (e.dataset.tag || ''))).click()"); settle(p, 1500)
+    a2 = accent()
+    check('A10 player without a readable icon falls back to the default red', a2[0].upper() == '#EF233C' and p.evaluate("document.body.dataset.iconTheme") == 'off', a2)
+    p.evaluate("[...document.querySelectorAll('[data-tag], .chip')].find((e) => /BBB222|P_BBB/.test(e.textContent + (e.dataset.tag || ''))).click()"); settle(p, 1500)
+    check('A11 switching back restores the icon colour', 200 <= (accent()[1] or 0) <= 240, accent())
     # ---- J. navigation back / forward ----
     p.click('.dock-btn[data-go=brawlers]'); settle(p, 600)
     check('J1 tab click updates the hash', p.evaluate('location.hash') == '#brawlers')
@@ -127,10 +139,10 @@ with sync_playwright() as pw:
     open(os.path.join(SITE, 'data.json'), 'w').write(good_txt)
     # ---- H. new deployment replaces the old app ----
     for f in ('sw.js', 'assets/js/app.js'):
-        pth = os.path.join(SITE, f); t = open(pth).read(); open(pth, 'w').write(t.replace("BUILD = 'v36'", "BUILD = 'v99'"))
+        pth = os.path.join(SITE, f); t = open(pth).read(); open(pth, 'w').write(t.replace("BUILD = 'v37'", "BUILD = 'v99'"))
     s.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); settle(s, 4500)
     names = s.evaluate("caches.keys()")
-    check('H1 new deployment: old shell cache deleted, new one created, data cache kept', 'zth-shell-v99' in names and 'zth-shell-v36' not in names and 'zth-data' in names, names)
+    check('H1 new deployment: old shell cache deleted, new one created, data cache kept', 'zth-shell-v99' in names and 'zth-shell-v37' not in names and 'zth-data' in names, names)
     check('H2 page now runs the new version', 'Version v99' in s.inner_text('.foot'), s.inner_text('.foot')[-40:])
     c3.close()
     # ---- I. timezone independence ----

@@ -694,7 +694,7 @@
   const setTheme = (light) => { M.themeFx(); document.body.classList.toggle('light', light); $('theme').querySelector('.mi-t').textContent = light ? 'Sombre' : 'Clair'; };
   let light = false; try { light = localStorage.getItem('cf-theme') === 'light'; } catch (_) {}
   setTheme(light);
-  $('theme').onclick = () => { light = !light; setTheme(light); if (data) drawGraphs(); try { localStorage.setItem('cf-theme', light ? 'light' : 'dark'); } catch (_) {} };
+  $('theme').onclick = () => { light = !light; setTheme(light); iconTheme.refresh(); if (data) drawGraphs(); try { localStorage.setItem('cf-theme', light ? 'light' : 'dark'); } catch (_) {} };
 
   // ---------- helpers ----------
   const barRow = (label, value, max, color, valText, icon) => {
@@ -708,6 +708,45 @@
   const completion = (p) => { const g = p.progress; const xs = [g.starPowers, g.gadgets, g.brawlers, g.maxPower].filter((x) => x && x.total); return xs.length ? Math.round(xs.reduce((s, x) => s + pct(x), 0) / xs.length * 10) / 10 : 0; };
   const sumBy = (rows) => { const m = new Map(); rows.forEach(([k, n, who]) => { const x = m.get(k) || { n: 0, who: new Set() }; x.n += n; x.who.add(who); m.set(k, x); }); return [...m].map(([k, x]) => ({ k, n: x.n, who: x.who.size })).sort((a, b) => b.n - a.n); };
 
+  // ---------- thème qui suit l'icône de profil du joueur affiché ----------
+  // On lit les couleurs de l'icône (image séparée en CORS, l'avatar visible n'est pas touché). Si l'icône est illisible : rouge par défaut.
+  const iconTheme = (() => {
+    const cache = new Map(); let curIcon = null;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const rgb2hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      const h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; };
+    const hsl2rgb = (h, s, l) => { const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return [f(0), f(8), f(4)].map((v) => Math.round(v * 255)); };
+    const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+    const lum = (c) => { const L = c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * L[0] + .7152 * L[1] + .0722 * L[2]; };
+    function extract(img) {                                    // teinte la plus présente parmi les pixels colorés
+      const N = 40, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, N, N);
+      const d = x.getImageData(0, 0, N, N).data, bins = Array.from({ length: 24 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; const [h, sa, l] = rgb2hsl(d[i], d[i + 1], d[i + 2]); if (sa < .3 || l < .15 || l > .9) continue;
+        const w = sa * sa * (1 - Math.abs(l - .5)), o = bins[Math.floor(h / 15) % 24]; o.w += w; o.r += d[i] * w; o.g += d[i + 1] * w; o.b += d[i + 2] * w; }
+      const best = bins.reduce((a, z) => z.w > a.w ? z : a); return best.w > 8 ? [best.r / best.w, best.g / best.w, best.b / best.w] : null;
+    }
+    function theme(rgb, light) {
+      const [h, s0] = rgb2hsl(...rgb), s = clamp(s0, .62, .92), L = light ? .42 : .56;
+      const a = hsl2rgb(h, s, L), press = hsl2rgb(h, s, L - .12), t = hsl2rgb(h, s, light ? .4 : .68), tint = hsl2rgb(h, .75, .065);
+      return { h, a, vars: { '--accent': hex(a), '--accent-press': hex(press), '--accent-t': hex(t), '--pill-a': hex(a), '--pill-b': hex(a), '--accent-rgb': a.join(' '), '--tint': hex(tint), '--on-accent': lum(a) > .3 ? '#000' : '#fff', '--hue-shift': Math.round(((h - 353 + 540) % 360) - 180) + 'deg' } };
+    }
+    const KEYS = ['--accent', '--accent-press', '--accent-t', '--pill-a', '--pill-b', '--accent-rgb', '--tint', '--on-accent', '--hue-shift'];
+    function apply(rgb) {
+      const st = document.body.style; KEYS.forEach((k) => st.removeProperty(k));
+      document.body.dataset.iconTheme = rgb ? 'on' : 'off'; if (!rgb) return;
+      const th = theme(rgb, document.body.classList.contains('light')); for (const k in th.vars) st.setProperty(k, th.vars[k]);
+    }
+    function set(p) {
+      const id = p && p.icon; curIcon = id || null; if (!id) return apply(null);
+      if (cache.has(id)) return apply(cache.get(id));
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+      im.onload = () => { let rgb = null; try { rgb = extract(im); } catch (_) { /* image non lisible (CORS) : on garde le rouge */ } cache.set(id, rgb); if (curIcon === id) apply(rgb); };
+      im.onerror = () => { cache.set(id, null); if (curIcon === id) apply(null); };
+      im.src = IMG.icon(id);
+    }
+    return { set, refresh: () => { if (curIcon && cache.has(curIcon)) apply(cache.get(curIcon)); } };
+  })();
+
   // ---------- render ----------
   function render() { try {
     const ps = data.players; const p = player(); sel = p.tag;
@@ -720,6 +759,7 @@
       w.textContent = msg; w.hidden = !msg; }
     { const hn = $('hName'); if (window.ZFX && hn.dataset.t !== p.name) { hn.dataset.t = p.name; ZFX.glyphs(hn, p.name); } else if (!window.ZFX) hn.textContent = p.name; hn.style.color = p.nameColor || ''; }
     $('hMeta').textContent = '#' + p.tag + ' · Niveau ' + F(p.expLevel) + (p.prestige ? ' · Prestige total ' + F(p.prestige) : '');
+    iconTheme.set(p);
     const av = $('hAva'); if (p.icon) { av.src = IMG.icon(p.icon); av.alt = 'Icône de ' + p.name; av.hidden = false; } else av.hidden = true;
     const pills = $('hPills'); pills.replaceChildren();
     const pill = (src, txt) => { const d = el('span', 'pill'); if (src) d.append(img(src, null, '')); d.append(txt); pills.append(d); };
@@ -1012,12 +1052,14 @@
     try { await Promise.all([document.fonts.load('800 60px Manrope'), document.fonts.load('700 60px Manrope'), document.fonts.load('600 28px Inter'), document.fonts.load('400 24px Inter')]); await document.fonts.ready; } catch (_) {}
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const x = c.getContext('2d'); x.scale(scale, scale);
     const HEAD = '"Manrope", "Inter", system-ui, sans-serif', SANS = '"Inter", system-ui, -apple-system, sans-serif';
-    const C = { red: '#EF233C', redD: '#B91C1C', text: '#FFFFFF', mute: '#A1A1AA', dim: '#71717A', line: 'rgba(255,255,255,.10)', ok: '#3DDC84', bad: '#FF8A96' };
+    const cs = getComputedStyle(document.body), AC = (document.body.classList.contains('light') ? '' : cs.getPropertyValue('--accent').trim()) || '#EF233C';
+    const AR = (cs.getPropertyValue('--accent-rgb').trim() || '239 35 60').split(/\s+/).join(','), TINT = cs.getPropertyValue('--tint').trim() || '#1A0505', ON = cs.getPropertyValue('--on-accent').trim() || '#000';
+    const C = { red: AC, redD: '#B91C1C', text: '#FFFFFF', mute: '#A1A1AA', dim: '#71717A', line: 'rgba(255,255,255,.10)', ok: '#3DDC84', bad: '#FF8A96' };
     const sp = (px) => { try { x.letterSpacing = px + 'px'; } catch (_) {} };
     // fond : noir, voile bordeaux en haut, halo rouge, grille masquée, quelques étoiles
-    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1A0505'); bg.addColorStop(.55, '#000'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, TINT); bg.addColorStop(.55, '#000'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     const glow = (cx, cy, rad, col) => { const rg = x.createRadialGradient(cx, cy, 0, cx, cy, rad); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H); };
-    glow(860, 140, 620, 'rgba(239,35,60,.22)'); glow(160, 620, 520, 'rgba(185,28,28,.10)');
+    glow(860, 140, 620, 'rgba(' + AR + ',.22)'); glow(160, 620, 520, 'rgba(' + AR + ',.08)');
     x.save(); const gm = x.createRadialGradient(W / 2, 520, 0, W / 2, 520, 720); gm.addColorStop(0, 'rgba(255,255,255,.045)'); gm.addColorStop(1, 'rgba(255,255,255,0)'); x.strokeStyle = gm; x.lineWidth = 1;
     for (let gx = 0; gx <= W; gx += 40) { x.beginPath(); x.moveTo(gx + .5, 0); x.lineTo(gx + .5, H); x.stroke(); } for (let gy = 0; gy <= H; gy += 40) { x.beginPath(); x.moveTo(0, gy + .5); x.lineTo(W, gy + .5); x.stroke(); } x.restore();
     x.fillStyle = 'rgba(255,255,255,.5)'; [[134, 212, 2], [912, 330, 1.5], [702, 82, 1.5], [988, 612, 2], [58, 470, 1.5], [520, 690, 1.2], [300, 140, 1.2], [1010, 880, 1.5]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); });
@@ -1041,8 +1083,8 @@
     x.fillStyle = C.text; sp(-6); fitText(x, F(p.trophies), 76, 604, W - 420, 176, HEAD); sp(0);
     const wk = p.week && p.week.trophies;   // pastille « cette semaine » (seulement si la donnée existe)
     if (typeof wk === 'number' && wk !== 0) { const t = (wk > 0 ? '+' : '') + F(wk) + ' cette semaine'; x.font = '700 28px ' + SANS; const tw = x.measureText(t).width + 56;
-      rr(x, W - 82 - tw, 574, tw, 60, 30); x.fillStyle = wk > 0 ? 'rgba(239,35,60,.16)' : 'rgba(255,255,255,.06)'; x.fill(); x.lineWidth = 2; x.strokeStyle = wk > 0 ? 'rgba(239,35,60,.55)' : C.line; x.stroke();
-      x.textAlign = 'center'; x.fillStyle = wk > 0 ? '#FF5468' : C.mute; x.fillText(t, W - 82 - tw / 2, 605); x.textAlign = 'left'; }
+      rr(x, W - 82 - tw, 574, tw, 60, 30); x.fillStyle = wk > 0 ? 'rgba(' + AR + ',.16)' : 'rgba(255,255,255,.06)'; x.fill(); x.lineWidth = 2; x.strokeStyle = wk > 0 ? 'rgba(' + AR + ',.55)' : C.line; x.stroke();
+      x.textAlign = 'center'; x.fillStyle = wk > 0 ? AC : C.mute; x.fillText(t, W - 82 - tw / 2, 605); x.textAlign = 'left'; }
     const rec = p.highestTrophies || p.trophies || 1, ratio = Math.max(0, Math.min(1, (p.trophies || 0) / rec)), bx = 82, bw = W - 164;
     rr(x, bx, 704, bw, 12, 6); x.fillStyle = 'rgba(255,255,255,.08)'; x.fill();
     if (ratio > 0) { rr(x, bx, 704, Math.max(12, bw * ratio), 12, 6); x.fillStyle = C.red; x.fill(); }
@@ -1061,15 +1103,15 @@
     tt.forEach((t, i) => { const col = i % 2, row = (i / 2) | 0, tx = ox + col * (tileW + gap), ty = oy + row * (tileH + gap);
       x.save(); rr(x, tx, ty, tileW, tileH, 22); x.clip();
       const tg = x.createLinearGradient(0, ty, 0, ty + tileH); tg.addColorStop(0, 'rgba(24,24,27,.85)'); tg.addColorStop(1, 'rgba(0,0,0,.9)'); x.fillStyle = tg; x.fillRect(tx, ty, tileW, tileH);
-      const hg = x.createRadialGradient(tx + tileW, ty, 0, tx + tileW, ty, tileW * .8); hg.addColorStop(0, 'rgba(239,35,60,.16)'); hg.addColorStop(1, 'rgba(239,35,60,0)'); x.fillStyle = hg; x.fillRect(tx, ty, tileW, tileH); x.restore();
+      const hg = x.createRadialGradient(tx + tileW, ty, 0, tx + tileW, ty, tileW * .8); hg.addColorStop(0, 'rgba(' + AR + ',.16)'); hg.addColorStop(1, 'rgba(' + AR + ',0)'); x.fillStyle = hg; x.fillRect(tx, ty, tileW, tileH); x.restore();
       rr(x, tx, ty, tileW, tileH, 22); x.lineWidth = 2; x.strokeStyle = C.line; x.stroke();
       x.fillStyle = C.mute; x.font = '600 22px ' + SANS; sp(3); x.fillText(t[0], tx + 30, ty + 46); sp(0);
       x.fillStyle = t[2] == null ? C.text : t[2] >= 50 ? C.ok : C.bad; sp(-1); fitText(x, String(t[1]), tx + 30, ty + 106, tileW - 60, 56, HEAD); sp(0); });
     // bandeau rouge plein en bas (comme le MVP du site)
     const by = H - 150; x.fillStyle = C.red; x.fillRect(0, by, W, 150);
-    x.fillStyle = '#000'; x.font = '800 40px ' + HEAD; sp(-1); x.fillText('caloug.github.io/zth', 82, by + 58); sp(0);
-    x.fillStyle = 'rgba(0,0,0,.68)'; x.font = '500 22px ' + SANS; x.fillText('Fan non officiel · Brawl Stars est une marque de Supercell', 82, by + 106);
-    x.save(); x.translate(W - 112, by + 75); x.rotate(Math.PI / 4); x.fillStyle = '#000'; x.fillRect(-20, -20, 40, 40); x.fillStyle = C.red; x.fillRect(-9, -9, 18, 18); x.restore();
+    x.fillStyle = ON; x.font = '800 40px ' + HEAD; sp(-1); x.fillText('caloug.github.io/zth', 82, by + 58); sp(0);
+    x.fillStyle = ON === '#fff' ? 'rgba(255,255,255,.75)' : 'rgba(0,0,0,.68)'; x.font = '500 22px ' + SANS; x.fillText('Fan non officiel · Brawl Stars est une marque de Supercell', 82, by + 106);
+    x.save(); x.translate(W - 112, by + 75); x.rotate(Math.PI / 4); x.fillStyle = ON; x.fillRect(-20, -20, 40, 40); x.fillStyle = C.red; x.fillRect(-9, -9, 18, 18); x.restore();
     return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error('toBlob')), 'image/png'));
   }
   async function shareCard() {
@@ -1347,7 +1389,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v36';
+  const BUILD = 'v37';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

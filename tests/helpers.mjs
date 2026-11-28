@@ -22,7 +22,7 @@ export async function fakeApi(override) {
       const m = path.match(/^\/players\/#([A-Z0-9]+)(\/battlelog)?$/);
       if (path.startsWith('/brawlers')) body = { items: [{ id: 1, name: 'SHELLY', starPowers: [], gadgets: [] }] };
       else if (m && m[2]) body = { items: [battle(m[1])] };
-      else if (m) body = profile(m[1], 'P_' + m[1]);
+      else if (m) body = { ...profile(m[1], 'P_' + m[1]), ...(m[1] === 'BBB222' ? { icon: { id: 28000001 } } : {}) };
       else { r = { status: 404, body: '{"reason":"notFound"}' }; }
       if (!r) r = { status: 200, body: JSON.stringify(body) };
     }

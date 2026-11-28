@@ -19,8 +19,8 @@ html body { background: var(--bg); }
 ::selection { background: var(--accent); color: #fff; }
 
 /* décor global : voile bordeaux, halo, grille masquée, étoiles qui montent lentement */
-.bg-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, #1A0505, #000 70%); }
-.bg-fx::before { content: ""; position: absolute; left: 50%; top: 50%; width: 800px; height: 800px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(220,38,38,.05); filter: blur(120px); }
+.bg-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, var(--tint, #1A0505), #000 70%); transition: background .6s ease; }
+.bg-fx::before { content: ""; position: absolute; left: 50%; top: 50%; width: 800px; height: 800px; transform: translate(-50%, -50%); border-radius: 50%; background: rgb(var(--accent-rgb, 220 38 38) / .06); filter: blur(120px); }
 .bg-fx::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px); background-size: 40px 40px; -webkit-mask-image: radial-gradient(circle at center, #000 40%, transparent 80%); mask-image: radial-gradient(circle at center, #000 40%, transparent 80%); }
 .bg-fx i { position: absolute; top: 0; left: 0; background: transparent; opacity: .55; }
 .stars-1 { width: 1px; height: 1px; box-shadow: 234px 124px #fff, 654px 345px #fff, 876px 12px #fff, 1200px 800px #fff, 400px 1500px #fff, 1800px 200px #fff, 100px 1000px #fff, 900px 1900px #fff, 500px 600px #fff, 1400px 100px #fff, 300px 400px #fff, 1600px 1200px #fff; animation: animStar 50s linear infinite; }
@@ -81,8 +81,8 @@ html body .topbar { margin: 0 0 0; top: 10px; border: 1px solid var(--line); bor
 html body .icon-btn { border-radius: 9999px; background: rgba(255,255,255,.05); }
 html body .dock { border-radius: 9999px; padding: 6px; background: var(--g-bg); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 24px 48px -16px rgba(0,0,0,.9); }
 html body .dock-btn { border-radius: 9999px; }
-html body .dock-pill i { background: var(--accent) !important; box-shadow: 0 6px 24px -8px rgba(239,35,60,.7); }
-html body .dock-btn.on, html body .dock-btn.on .dk-tx { color: #fff; }
+html body .dock-pill i { background: var(--accent) !important; box-shadow: 0 6px 24px -8px rgb(var(--accent-rgb, 239 35 60) / .7); }
+html body .dock-btn.on, html body .dock-btn.on .dk-tx { color: var(--on-accent, #fff); }
 html body .menu { border-radius: var(--r); } html body .menu-item { border-radius: 8px; }
 
 /* boutons : secondaire zinc arrondi ; principal = bordure conique rouge qui tourne */
@@ -105,9 +105,9 @@ html body .flt, html body .rng, html body .seg { padding: 3px; gap: 2px; }
 html body select, html body .gd-in { border-radius: 9999px; background: rgba(255,255,255,.05); border: 1px solid var(--line); } html body .gd-in:focus, html body select:focus { border-color: var(--accent); outline: none; }
 
 /* bandeau rouge plein : MVP de la semaine */
-.band-red { margin-inline: -16px; padding: 40px 24px; background: var(--accent); color: #000; text-align: center; border-radius: 0; }
+.band-red { margin-inline: -16px; padding: 40px 24px; background: var(--accent); color: var(--on-accent, #000); transition: background .6s ease; text-align: center; border-radius: 0; }
 .band-red .band-k { margin: 0 0 12px; font: 700 11px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; color: rgba(0,0,0,.7); }
-.band-red h3 { margin: 0 0 8px; font-weight: 800; font-size: clamp(2rem, 8vw, 3.5rem); letter-spacing: -.03em; line-height: 1.05; color: #000; }
+.band-red h3 { margin: 0 0 8px; font-weight: 800; font-size: clamp(2rem, 8vw, 3.5rem); letter-spacing: -.03em; line-height: 1.05; color: var(--on-accent, #000); }
 .band-red p:last-child { margin: 0; font-weight: 600; font-size: 16px; color: rgba(0,0,0,.75); }
 body.light .band-red { color: #fff; } body.light .band-red h3, body.light .band-red p:last-child { color: #fff; } body.light .band-red .band-k { color: rgba(255,255,255,.8); }
 
@@ -143,3 +143,10 @@ html[data-motion="off"] .card-prev { animation: none; }
 #mapBr > .mb-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
 #mapBr > .empty { grid-column: 1 / -1; }
 @media (max-width: 560px) { #mapBr .mp-v small { white-space: normal; max-width: 9.5em; margin-left: auto; } }
+
+/* thème « icône » : la couleur d'accent vient de l'icône du joueur ; les rubans du héros suivent par rotation de teinte */
+.hero-fx { filter: hue-rotate(var(--hue-shift, 0deg)); transition: filter .6s ease; }
+.band-red .band-k { color: color-mix(in srgb, var(--on-accent, #000) 70%, transparent); }
+.band-red p:last-child { color: color-mix(in srgb, var(--on-accent, #000) 78%, transparent); }
+html body .chip[aria-pressed="true"], html body .chip.on, html body .flt button[aria-pressed="true"], html body .rng button[aria-pressed="true"] { color: var(--on-accent, #fff); }
+@media (prefers-reduced-motion: reduce) { .hero-fx, .bg-fx, .band-red { transition: none; } }
