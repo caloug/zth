@@ -139,10 +139,10 @@ with sync_playwright() as pw:
     open(os.path.join(SITE, 'data.json'), 'w').write(good_txt)
     # ---- H. new deployment replaces the old app ----
     for f in ('sw.js', 'assets/js/app.js'):
-        pth = os.path.join(SITE, f); t = open(pth).read(); open(pth, 'w').write(t.replace("BUILD = 'v37'", "BUILD = 'v99'"))
+        pth = os.path.join(SITE, f); t = open(pth).read(); open(pth, 'w').write(t.replace("BUILD = 'v39'", "BUILD = 'v99'"))
     s.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())"); settle(s, 4500)
     names = s.evaluate("caches.keys()")
-    check('H1 new deployment: old shell cache deleted, new one created, data cache kept', 'zth-shell-v99' in names and 'zth-shell-v37' not in names and 'zth-data' in names, names)
+    check('H1 new deployment: old shell cache deleted, new one created, data cache kept', 'zth-shell-v99' in names and 'zth-shell-v39' not in names and 'zth-data' in names, names)
     check('H2 page now runs the new version', 'Version v99' in s.inner_text('.foot'), s.inner_text('.foot')[-40:])
     c3.close()
     # ---- I. timezone independence ----

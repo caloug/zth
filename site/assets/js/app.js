@@ -175,7 +175,7 @@
       const cx = L + slot * (i + .5); const h = Y(0) - Y(it.value);
       svg.append(sv('rect', { x: cx - bw / 2, y: Y(it.value), width: bw, height: Math.max(0, h), rx: 4 }, { fill: it.color || 'var(--purple)' }));
       if (it.value) svg.append(svText(cx, Y(it.value) - 4, F(it.value), { 'text-anchor': 'middle', 'font-weight': 700 }, { fill: 'var(--fg)' }));
-      if (i % every === 0) svg.append(svText(cx, H - 18, it.label, { 'text-anchor': 'middle', 'font-size': 10.5 }));
+      if (i % every === 0) svg.append(svText(cx, H - 18, it.label, { 'text-anchor': 'middle', 'font-size': 11 }));
       if (it.sub && i % every === 0) svg.append(svText(cx, H - 6, it.sub, { 'text-anchor': 'middle', 'font-size': 9.5 }));
     });
     box.append(svg);
@@ -413,7 +413,7 @@
     const every = Math.ceil(n / Math.max(1, Math.floor((W - L) / 42)));
     items.forEach((it, i) => { const cx = L + slot * (i + .5), y0 = Y(0), y1 = Y(it.value), col = it.value >= 0 ? 'var(--ok)' : 'var(--bad)';
       svg.append(sv('rect', { x: cx - bw / 2, y: Math.min(y0, y1), width: bw, height: Math.max(1, Math.abs(y1 - y0)), rx: 3 }, { fill: col }));
-      if (i % every === 0) svg.append(svText(cx, H - 6, it.label, { 'text-anchor': 'middle', 'font-size': 10.5 })); });
+      if (i % every === 0) svg.append(svText(cx, H - 6, it.label, { 'text-anchor': 'middle', 'font-size': 11 })); });
     box.append(svg);
     attachTip(box, svg, W, H, (xPx) => { const i = Math.floor((xPx - L) / slot); const it = items[i]; if (!it) return null;
       return { x: L + slot * (i + .5), noLine: true, lines: [[null, it.tip || it.label], ['', (it.value >= 0 ? '+' : '') + F(it.value) + ' 🏆']], top: Y(Math.max(0, it.value)) }; });
@@ -1036,6 +1036,7 @@
     const p = data && player(); if (!p) return;
     let url; try { const u = new URL(location.href); u.searchParams.set('p', p.tag); url = u.href; } catch (_) { url = location.href; }
     const txt = p.name; const btn = $('share').querySelector('.mi-t'); const done = (ok) => { btn.textContent = ok ? 'Lien copié ✓' : url; setTimeout(() => { btn.textContent = 'Partager'; }, 2500); };
+    if (window.ZTHApp && ZTHApp.shareText) { try { ZTHApp.shareText('Stats de ' + txt, url); return; } catch (_) {} }   // appli Android : feuille de partage native
     try { if (navigator.share) { await navigator.share({ title: 'Stats de ' + txt, url }); return; } } catch (_) { return; }
     try { await navigator.clipboard.writeText(url); done(true); } catch (_) { done(false); }
   };
@@ -1122,7 +1123,8 @@
       const share = el('button', 'btn pri', 'Partager'); const dl = el('a', 'btn', 'Télécharger'); dl.href = url; dl.download = name;
       const hd = el('button', 'btn', 'Télécharger HD'); hd.type = 'button';
       hd.onclick = async () => { hd.disabled = true; hd.textContent = 'Création…'; try { const b2 = await buildCard(p, 2), u2 = URL.createObjectURL(b2), a2 = document.createElement('a'); a2.href = u2; a2.download = name.replace(/\.png$/, '-hd.png'); document.body.append(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(u2), 5000); } catch (e) { M.toast('Impossible de créer la carte HD', 'bad'); } hd.disabled = false; hd.textContent = 'Télécharger HD'; };
-      share.onclick = async () => { try { if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Stats de ' + p.name, text: p.name + ' · ' + F(p.trophies) + ' trophées' }); else dl.click(); } catch (_) {} };
+      share.onclick = async () => { if (window.ZTHApp && ZTHApp.shareImage) { try { const b64 = await new Promise((ok, ko) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1]); f.onerror = ko; f.readAsDataURL(blob); }); ZTHApp.shareImage(b64, p.name + ' · ' + F(p.trophies) + ' trophées'); } catch (_) { M.toast('Partage impossible', 'bad'); } return; }
+        try { if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Stats de ' + p.name, text: p.name + ' · ' + F(p.trophies) + ' trophées' }); else dl.click(); } catch (_) {} };
       M.modal({ title: 'Carte de ' + p.name, body: im, actions: [share, dl, hd], onClose: () => URL.revokeObjectURL(url) });
     } catch (e) { console.warn('card', e); M.toast('Impossible de créer la carte', 'bad'); }
     btn.textContent = old; cardBtn.disabled = false;
@@ -1389,7 +1391,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v37';
+  const BUILD = 'v39';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });
