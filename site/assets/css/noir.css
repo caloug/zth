@@ -210,13 +210,57 @@ button.tb-brand { background: none; border: 0; padding: 0; cursor: pointer; colo
    ========================================================================= */
 #appBody { display: contents; }
 body.pre-home #appBody { display: none; }
-.home-screen { max-width: 640px; margin: 0 auto; padding: 20px 4px 40px; }
-.home-head { text-align: center; padding: 10px 0 22px; }
-.home-head .kicker { color: var(--muted); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 2px; }
-.home-head h1 { font-family: var(--font-head); font-size: 34px; margin: 0 0 8px; letter-spacing: -.01em; }
-.home-head .meta { color: var(--muted); font-size: 14px; margin: 0; }
-.home-grid { display: flex; flex-direction: column; gap: 12px; }
-.home-grid .sq-card { padding: 16px 18px; }
-.home-grid .sq-ic { width: 46px; height: 46px; }
-.home-grid .sq-nm { font-size: 17px; }
-.home-grid .sq-tro { font-size: 25px; }
+
+/* ====================================================================
+   Page d'accueil — présentation de l'équipe ZTH (hero cinématique).
+   ==================================================================== */
+.home-screen { max-width: 920px; margin: 0 auto; padding: 0 0 60px; }
+
+.home-nav { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 4px; margin-bottom: 4px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, rgba(0,0,0,.72), rgba(0,0,0,.35)); }
+body.light .home-nav { background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.4)); }
+.home-logo { display: flex; align-items: center; gap: 8px; background: none; border: 0; color: inherit; cursor: pointer; padding: 6px 2px; }
+.home-logo b { font-family: var(--font-head); font-weight: 800; font-size: 17px; letter-spacing: -.01em; }
+.home-logo img { border-radius: 6px; }
+.home-links { display: flex; gap: 4px; }
+.home-links button { background: none; border: 0; color: var(--muted); font-size: 13px; font-weight: 700; padding: 9px 11px; border-radius: 9999px; cursor: pointer; white-space: nowrap; }
+.home-links button:hover { color: var(--fg); background: rgba(255,255,255,.06); }
+body.light .home-links button:hover { background: rgba(9,9,11,.06); }
+@media (max-width: 560px) { .home-links { gap: 0; } .home-links button { font-size: 11.5px; padding: 9px 7px; } }
+
+.home-hero { position: relative; text-align: center; padding: 56px 16px 64px; overflow: clip; }
+.home-hero::before { content: ""; position: absolute; inset: -20% -10% auto -10%; height: 420px; z-index: -1;
+  background: radial-gradient(60% 60% at 50% 20%, rgba(var(--accent-rgb, 239 35 60) / .28), transparent 72%); filter: blur(8px); pointer-events: none; }
+.home-eyebrow { color: var(--accent); font-weight: 800; letter-spacing: .3em; font-size: 13px; margin: 0 0 14px; text-transform: uppercase; }
+.home-title { font-family: var(--font-head); font-weight: 800; font-size: clamp(40px, 11vw, 84px); line-height: 1.02; letter-spacing: -.02em; margin: 0; }
+.home-title span { background: linear-gradient(135deg, var(--accent), var(--accent-t)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.home-sub { font-family: var(--font-head); font-weight: 700; font-size: clamp(15px, 3vw, 20px); letter-spacing: .14em; color: var(--fg); opacity: .85; margin: 18px 0 10px; }
+.home-tag { color: var(--muted); font-size: 15px; margin: 0; }
+
+.home-team { padding: 10px 16px 44px; }
+.home-kicker { text-align: center; color: var(--muted); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; margin: 0 0 20px; }
+.home-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 720px) { .home-grid { grid-template-columns: 1fr; max-width: 360px; margin: 0 auto; } }
+.home-grid .sq-card { padding: 0; overflow: clip; border-radius: 16px; gap: 0; transition: transform .35s var(--e), border-color .35s var(--e), box-shadow .35s var(--e); }
+.home-grid .sq-card:hover, .home-grid .sq-card:focus-visible { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+body.light .home-grid .sq-card:hover { box-shadow: 0 18px 40px rgba(0,0,0,.14); }
+.home-grid .sq-head { flex-direction: column; align-items: center; gap: 0; padding: 30px 16px 14px; position: relative; }
+.home-grid .sq-ic { width: 108px; height: 108px; border: 3px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.35); margin-bottom: 14px; }
+.home-grid .sq-card.on .sq-ic, .home-grid .sq-card:hover .sq-ic { border-color: var(--accent); }
+.home-grid .sq-nm { flex: none; font-size: 18px; font-family: var(--font-head); font-weight: 800; }
+.home-grid .sq-nm b { text-transform: uppercase; letter-spacing: .02em; }
+.home-grid .sq-head .sdot { position: absolute; top: 28px; right: 24px; }
+@media (max-width: 720px) { .home-grid .sq-head .sdot { right: calc(50% - 68px); top: 22px; } }
+.home-grid .sq-tro { text-align: center; padding: 0 16px 24px; font-size: 22px; opacity: .92; }
+
+.home-identity { max-width: 560px; margin: 0 auto; padding: 8px 20px 54px; text-align: center; }
+.home-identity p { color: var(--muted); font-size: 16px; line-height: 1.6; margin: 0; font-style: italic; }
+
+.home-cta { text-align: center; padding: 50px 20px 10px; border-top: 1px solid var(--line); }
+.home-cta h2 { font-family: var(--font-head); font-weight: 800; font-size: clamp(24px, 5vw, 36px); letter-spacing: -.01em; margin: 0 0 10px; }
+.home-cta p { color: var(--muted); font-size: 15px; margin: 0 0 24px; }
+.home-cta-btn { height: 48px; font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) { .home-grid .sq-card, .home-grid .sq-card:hover { transition: none; transform: none; } }
+html[data-motion="off"] .home-grid .sq-card, html[data-motion="off"] .home-grid .sq-card:hover { transition: none; transform: none; }

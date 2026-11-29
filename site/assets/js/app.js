@@ -688,9 +688,25 @@
   if (!sel) { try { sel = localStorage.getItem('cf-player'); } catch (_) {} }
   // Écran d'accueil (choix du joueur) : montré une fois par session, sauf lien direct avec ?p=.
   let homeMode = false; try { homeMode = !cameFromUrl && !sessionStorage.getItem('cf-entered'); } catch (_) {}
-  const showHome = () => { homeMode = true; document.body.classList.add('pre-home'); const h = $('homeScreen'); if (h) h.hidden = false; };
+  let homeRevealed = false;
+  const homeReveal = () => {
+    if (homeRevealed) return; homeRevealed = true;
+    const els = document.querySelectorAll('#homeScreen .rv'); if (!els.length) return;
+    if (!('IntersectionObserver' in window) || M.calm()) { els.forEach((e) => e.classList.add('in')); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+    els.forEach((e) => io.observe(e));
+  };
+  const showHome = () => { homeMode = true; document.body.classList.add('pre-home'); const h = $('homeScreen'); if (h) h.hidden = false; homeReveal(); };
   const enterApp = () => { homeMode = false; try { sessionStorage.setItem('cf-entered', '1'); } catch (_) {} document.body.classList.remove('pre-home'); const h = $('homeScreen'); if (h) h.hidden = true; };
   if (homeMode) showHome();
+  // Navigation de l'écran d'accueil : défilement vers une section, ou entrée directe dans l'app.
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest && e.target.closest('[data-home-scroll]');
+    if (go) { const t = $(go.dataset.homeScroll); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (e.target.closest && e.target.closest('#homeLogoBtn')) { const t = $('homeHero'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (e.target.id === 'homeNavStats' || e.target.id === 'homeEnter') { enterApp(); setTab('overview', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (e.target.id === 'homeNavGuides') { enterApp(); setTab('tierlist', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  });
   // Change the selected player everywhere: state, saved choice, and the address bar (so the link is shareable).
   let swapT; const setSel = (tag) => { const prevSel = sel; sel = tag; try { localStorage.setItem('cf-player', tag); } catch (_) {}
     try { const u = new URL(location.href); u.searchParams.set('p', tag); history.replaceState(null, '', u); } catch (_) {}
@@ -805,7 +821,7 @@
     const leadTag = ps.reduce((m, x) => x.trophies > m.trophies ? x : m, ps[0]).tag;
     ps.forEach((x) => { const b = el('button', 'chip' + (x.tag === leadTag ? ' lead' : '')); const sv = seen(x.lastBattle); b.append(el('span', 'sdot ' + sv.cls)); if (x.icon) b.append(img(IMG.icon(x.icon), null, '')); b.append(x.name + ' · ' + F(x.trophies) + ' 🏆'); b.title = sv.label; b.setAttribute('aria-pressed', x.tag === p.tag); b.onclick = () => setSel(x.tag); ch.append(b); });
 
-    // écran d'accueil — snapshot des 3 joueurs, clic = entrer dans l'app sur ce profil
+    // écran d'accueil — présentation de l'équipe, clic = entrer dans l'app sur ce profil
     { const host = $('homeGrid'); if (host) { host.replaceChildren();
       ps.forEach((x) => {
         const card = el('button', 'sq-card' + (x.tag === p.tag && !homeMode ? ' on' : '')); card.type = 'button';
@@ -819,12 +835,7 @@
         if (x.tag === leadTag) nm.append(el('span', 'sq-crown', ' 👑'));
         head.append(nm, el('span', 'sdot ' + seen(x.lastBattle).cls));
         const tro = el('div', 'sq-tro'); tro.append(F(x.trophies), ' 🏆');
-        const wkT = x.week && x.week.trophies != null ? x.week.trophies : null;
-        const wk = el('p', 'sq-wk ' + (wkT == null ? '' : wkT >= 0 ? 'up' : 'down'));
-        wk.textContent = wkT == null ? 'Pas de données cette semaine' : (wkT >= 0 ? '+' : '') + F(wkT) + ' cette semaine';
-        const rc = x.recent; const wr = el('p', 'sq-wr ' + (rc && rc.winRate != null ? (rc.winRate >= 50 ? 'g' : 'b') : ''));
-        wr.textContent = rc && rc.winRate != null ? rc.winRate + '% de victoires récentes' : '';
-        card.append(head, tro, wk, wr); host.append(card);
+        card.append(head, tro); host.append(card);
       });
     } }
 
@@ -1423,7 +1434,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v41';
+  const BUILD = 'v42';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

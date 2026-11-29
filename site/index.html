@@ -50,8 +50,37 @@
   <p class="warnbox" id="staleBar" hidden></p>
 
   <section class="home-screen" id="homeScreen" hidden>
-    <div class="home-head"><p class="kicker">Bienvenue sur</p><h1>ZTH Stats</h1><p class="meta">Choisis un joueur pour voir son profil complet</p></div>
-    <div class="home-grid" id="homeGrid"></div>
+    <nav class="home-nav">
+      <button class="home-logo" type="button" id="homeLogoBtn" aria-label="ZTH — haut de la page"><img src="icon-192.png" alt="" width="26" height="26"><b>ZTH</b></button>
+      <div class="home-links" role="navigation" aria-label="Navigation de l'accueil">
+        <button type="button" data-home-scroll="homeHero">Accueil</button>
+        <button type="button" data-home-scroll="homeTeam">Notre équipe</button>
+        <button type="button" id="homeNavStats">Statistiques</button>
+        <button type="button" id="homeNavGuides">Guides</button>
+      </div>
+    </nav>
+
+    <section class="home-hero rv" id="homeHero">
+      <p class="home-eyebrow">ZTH</p>
+      <h1 class="home-title">WE ARE <span>ZTH</span>.</h1>
+      <p class="home-sub">THREE PLAYERS. ONE TEAM.</p>
+      <p class="home-tag">Une équipe. Une passion. Un objectif.</p>
+    </section>
+
+    <section class="home-team rv" id="homeTeam">
+      <p class="home-kicker">Notre équipe</p>
+      <div class="home-grid" id="homeGrid"></div>
+    </section>
+
+    <section class="home-identity rv">
+      <p>Trois joueurs réunis par la même passion. ZTH, c'est notre équipe, notre progression et notre envie de repousser nos limites.</p>
+    </section>
+
+    <section class="home-cta rv">
+      <h2>READY TO ENTER ZTH?</h2>
+      <p>Découvre nos performances, nos statistiques et notre progression.</p>
+      <button class="btn pri home-cta-btn" type="button" id="homeEnter">Découvrir ZTH Stats →</button>
+    </section>
   </section>
 
   <div id="appBody">

@@ -177,6 +177,15 @@ with sync_playwright() as pw:
     c5 = ctx(b, service_workers='block'); h2 = c5.new_page(); h2.goto(URL + '?p=BBB222'); settle(h2, 2400)
     check('L6 a direct ?p= link skips the home screen', h2.is_hidden('#homeScreen') and 'P_BBB222' in name_of(h2))
     c5.close()
+    # ---- M. new home screen: cinematic nav + sections ----
+    c6 = ctx(b, service_workers='block'); m = c6.new_page(); m.goto(URL); settle(m, 2600)
+    check('M1 home screen shows the hero title and team section', m.is_visible('.home-title') and m.is_visible('#homeTeam'))
+    m.click('#homeNavStats'); settle(m, 1200)
+    check('M2 "Statistiques" nav link enters the app on the overview tab', m.is_hidden('#homeScreen') and m.is_visible('.hero') and '#overview' in m.url)
+    m.click('#brandHome'); settle(m, 600)
+    m.click('#homeNavGuides'); settle(m, 1200)
+    check('M3 "Guides" nav link enters the app on the tierlist tab', m.is_hidden('#homeScreen') and '#tierlist' in m.url)
+    c6.close()
     b.close()
 bad = [n for n, ok in results if not ok]
 print(f'\n{len(results) - len(bad)}/{len(results)} passed'); sys.exit(1 if bad else 0)
