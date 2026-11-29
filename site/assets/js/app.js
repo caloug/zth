@@ -60,6 +60,9 @@
     gadget: (id) => `${CDN}/gadgets/regular/${id}.png`,
   };
   const img = (src, cls, alt) => { const i = el('img', cls); i.src = src; i.alt = alt || ''; i.loading = 'lazy'; i.decoding = 'async'; i.onerror = () => { i.style.visibility = 'hidden'; }; return i; };
+
+  // Photos perso (facultatives) pour la page d'accueil, uniquement pour les joueurs qui ont dit oui — sinon icône de jeu.
+  const SQUAD_PHOTO = { 'RRLRRLYG9': 'photos/xuli.jpg', '8JL8YC98': 'photos/ca.jpg', 'GR0RVJ0CG': 'photos/matt.jpg' };
   const MODE_ID = { gemGrab: 0, heist: 2, bounty: 3, brawlBall: 5, soloShowdown: 6, bigGame: 7, roboRumble: 8, duoShowdown: 9, bossFight: 10, siege: 11, hotZone: 17, knockout: 20, duels: 24, wipeout: 25, payload: 26, hunters: 35, trioShowdown: 38 };
   const modeId = (m) => MODE_ID[m];
   const ROLES = { president: 'Président', vicePresident: 'Vice-président', senior: 'Senior', member: 'Membre' };
@@ -796,6 +799,29 @@
     const leadTag = ps.reduce((m, x) => x.trophies > m.trophies ? x : m, ps[0]).tag;
     ps.forEach((x) => { const b = el('button', 'chip' + (x.tag === leadTag ? ' lead' : '')); const sv = seen(x.lastBattle); b.append(el('span', 'sdot ' + sv.cls)); if (x.icon) b.append(img(IMG.icon(x.icon), null, '')); b.append(x.name + ' · ' + F(x.trophies) + ' 🏆'); b.title = sv.label; b.setAttribute('aria-pressed', x.tag === p.tag); b.onclick = () => setSel(x.tag); ch.append(b); });
 
+    // squad home — snapshot des 3 joueurs, clic = ouvrir son profil
+    { const host = $('sqHome'); if (host) { host.replaceChildren();
+      ps.forEach((x) => {
+        const card = el('button', 'sq-card' + (x.tag === p.tag ? ' on' : '')); card.type = 'button';
+        card.setAttribute('aria-current', x.tag === p.tag ? 'true' : 'false');
+        card.onclick = () => { setSel(x.tag); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        const head = el('div', 'sq-head');
+        const photo = SQUAD_PHOTO[x.tag];
+        if (photo) head.append(img(photo, 'sq-ic', ''));
+        else if (x.icon) head.append(img(IMG.icon(x.icon), 'sq-ic', ''));
+        const nm = el('div', 'sq-nm'); nm.append(el('b', null, x.name));
+        if (x.tag === leadTag) nm.append(el('span', 'sq-crown', ' 👑'));
+        head.append(nm, el('span', 'sdot ' + seen(x.lastBattle).cls));
+        const tro = el('div', 'sq-tro'); tro.append(F(x.trophies), ' 🏆');
+        const wkT = x.week && x.week.trophies != null ? x.week.trophies : null;
+        const wk = el('p', 'sq-wk ' + (wkT == null ? '' : wkT >= 0 ? 'up' : 'down'));
+        wk.textContent = wkT == null ? 'Pas de données cette semaine' : (wkT >= 0 ? '+' : '') + F(wkT) + ' cette semaine';
+        const rc = x.recent; const wr = el('p', 'sq-wr ' + (rc && rc.winRate != null ? (rc.winRate >= 50 ? 'g' : 'b') : ''));
+        wr.textContent = rc && rc.winRate != null ? rc.winRate + '% de victoires récentes' : '';
+        card.append(head, tro, wk, wr); host.append(card);
+      });
+    } }
+
     // KPIs
     const w = $('kWr'); w.replaceChildren();
     if (rc.winRate != null) {
@@ -1391,7 +1417,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v39';
+  const BUILD = 'v40';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

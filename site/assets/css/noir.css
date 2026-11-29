@@ -181,3 +181,28 @@ html body .chip { color: var(--fg); }
 html body .chip small, html body .chip .sub, html body .chip b { color: var(--muted); font-weight: 600; }
 html body .bt .m small, html body .bt .r small, html body .bt small { font-size: 11px; }
 html body .mp-n small, html body .mp-v small, html body .mb-row small, html body .mp small, html body .tag small { font-size: 11px; }
+
+/* =========================================================================
+   Page d'accueil de l'escouade : snapshot des 3 joueurs côte à côte,
+   avant le profil détaillé du joueur sélectionné.
+   ========================================================================= */
+.squad-home { padding-bottom: 16px; }
+.sq-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+@media (max-width: 680px) { .sq-grid { grid-template-columns: 1fr; } }
+.sq-card { display: flex; flex-direction: column; gap: 7px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 13px 14px; transition: border-color .2s ease, background-color .2s ease; }
+body.light .sq-card { background: linear-gradient(180deg, rgba(9,9,11,.03), rgba(9,9,11,0)); }
+.sq-card:hover { border-color: rgba(var(--accent-rgb, 239 35 60) / .45); }
+.sq-card.on { border-color: var(--accent); background: linear-gradient(180deg, rgba(var(--accent-rgb, 239 35 60) / .14), rgba(0,0,0,0)); }
+.sq-head { display: flex; align-items: center; gap: 9px; }
+.sq-ic { width: 34px; height: 34px; border-radius: 50%; flex: none; object-fit: cover; }
+.sq-nm { flex: 1; display: flex; align-items: baseline; gap: 2px; min-width: 0; font-size: 15px; }
+.sq-nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-tro { font-weight: 800; font-size: 21px; font-family: var(--font-head); letter-spacing: -.01em; }
+.sq-wk { margin: 0; font-size: 12px; color: var(--muted); }
+.sq-wk.up { color: var(--ok); }
+.sq-wk.down { color: var(--bad); }
+.sq-wr { margin: 0; font-size: 12px; min-height: 15px; }
+.sq-wr.g { color: var(--ok); }
+.sq-wr.b { color: var(--bad); }
