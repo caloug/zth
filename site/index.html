@@ -55,8 +55,8 @@
       <div class="home-links" role="navigation" aria-label="Navigation de l'accueil">
         <button type="button" data-home-scroll="homeHero">Accueil</button>
         <button type="button" data-home-scroll="homeTeam">Notre équipe</button>
-        <button type="button" id="homeNavStats">Statistiques</button>
-        <button type="button" id="homeNavGuides">Guides</button>
+        <button type="button" id="homeNavStats" data-home-enter="overview">Statistiques</button>
+        <button type="button" id="homeNavGuides" data-home-enter="tierlist">Guides</button>
       </div>
     </nav>
 
@@ -65,6 +65,10 @@
       <h1 class="home-title">WE ARE <span>ZTH</span>.</h1>
       <p class="home-sub">THREE PLAYERS. ONE TEAM.</p>
       <p class="home-tag">Une équipe. Une passion. Un objectif.</p>
+      <div class="home-hero-btns">
+        <button class="btn pri" type="button" data-home-scroll="homeTeam">Voir l'équipe</button>
+        <button class="btn" type="button" data-home-enter="overview">Explorer les stats</button>
+      </div>
     </section>
 
     <section class="home-team rv" id="homeTeam">
@@ -72,8 +76,33 @@
       <div class="home-grid" id="homeGrid"></div>
     </section>
 
+    <section class="home-numbers rv" id="homeNumbers">
+      <p class="home-kicker">L'équipe en chiffres</p>
+      <div class="home-num-grid" id="homeNumbersGrid"></div>
+    </section>
+
+    <section class="home-rank rv">
+      <p class="home-kicker">Classement interne</p>
+      <div class="home-rank-list" id="homeRank"></div>
+    </section>
+
+    <section class="home-activity rv" id="homeActivitySection" hidden>
+      <div class="ghead"><p class="home-kicker" style="margin:0">Derniers combats</p><button type="button" class="lnk" data-home-enter="combats">Tout voir →</button></div>
+      <div class="bl" id="homeActivity"></div>
+    </section>
+
     <section class="home-identity rv">
       <p>Trois joueurs réunis par la même passion. ZTH, c'est notre équipe, notre progression et notre envie de repousser nos limites.</p>
+    </section>
+
+    <section class="home-quicknav rv">
+      <p class="home-kicker">Explorer ZTH</p>
+      <div class="home-quick-grid">
+        <button type="button" data-home-enter="combats">Combats</button>
+        <button type="button" data-home-enter="brawlers">Brawlers</button>
+        <button type="button" data-home-enter="equipe">Équipe</button>
+        <button type="button" data-home-enter="tierlist">Guides</button>
+      </div>
     </section>
 
     <section class="home-cta rv">

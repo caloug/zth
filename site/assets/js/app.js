@@ -506,7 +506,13 @@
     };
     // ---- KPI numbers count up from 0 on open / player switch ----
     o.kpis = () => { if (calm()) return; document.querySelectorAll('.pane[data-pane="overview"] .big').forEach((n) => { const t = n.textContent.trim(); if (!/^\d[\d\s\u00a0\u202f]*$/.test(t) || n.children.length) return; const v = parseInt(t.replace(/\D/g, ''), 10); if (v > 0) tween(n, 0, v, 700, F); }); };
-    o.homeBat = () => { const src = document.getElementById('batL'), dst = document.getElementById('batHome'); if (!src || !dst) return; dst.replaceChildren(...[...src.children].slice(0, 3).map((n) => n.cloneNode(true))); document.getElementById('homeBat').hidden = !dst.children.length; };
+    o.homeBat = () => {
+      const src = document.getElementById('batL');
+      const dst = document.getElementById('batHome'); if (src && dst) { dst.replaceChildren(...[...src.children].slice(0, 3).map((n) => n.cloneNode(true))); document.getElementById('homeBat').hidden = !dst.children.length; }
+      // même activité récente, clonée pour la carte « Derniers combats » de l'écran d'accueil
+      const dst2 = document.getElementById('homeActivity'); const sec2 = document.getElementById('homeActivitySection');
+      if (src && dst2) { dst2.replaceChildren(...[...src.children].slice(0, 3).map((n) => n.cloneNode(true))); if (sec2) sec2.hidden = !dst2.children.length; }
+    };
     document.addEventListener('click', (e) => { if (e.target.id === 'homeAll') setTab('combats', true); });
     document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#brandHome')) { showHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
     const fadeChips = () => { const c = document.getElementById('chips'); if (c) c.classList.toggle('fade', c.scrollWidth > c.clientWidth + 1); };
@@ -689,11 +695,12 @@
   // Écran d'accueil (choix du joueur) : montré une fois par session, sauf lien direct avec ?p=.
   let homeMode = false; try { homeMode = !cameFromUrl && !sessionStorage.getItem('cf-entered'); } catch (_) {}
   let homeRevealed = false;
+  const homeAnimateNums = (sec) => { if (M.calm()) return; sec.querySelectorAll('.home-num-v[data-final]').forEach((n) => { const to = +n.dataset.final || 0, suf = n.dataset.suffix || ''; M.tween(n, 0, to, 900, (v) => F(v) + suf); }); };
   const homeReveal = () => {
     if (homeRevealed) return; homeRevealed = true;
     const els = document.querySelectorAll('#homeScreen .rv'); if (!els.length) return;
     if (!('IntersectionObserver' in window) || M.calm()) { els.forEach((e) => e.classList.add('in')); return; }
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); if (e.target.id === 'homeNumbers') homeAnimateNums(e.target); io.unobserve(e.target); } }), { threshold: 0, rootMargin: '0px 0px -8% 0px' });
     els.forEach((e) => io.observe(e));
   };
   const showHome = () => { homeMode = true; document.body.classList.add('pre-home'); const h = $('homeScreen'); if (h) h.hidden = false; homeReveal(); };
@@ -704,8 +711,8 @@
     const go = e.target.closest && e.target.closest('[data-home-scroll]');
     if (go) { const t = $(go.dataset.homeScroll); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (e.target.closest && e.target.closest('#homeLogoBtn')) { const t = $('homeHero'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (e.target.id === 'homeNavStats' || e.target.id === 'homeEnter') { enterApp(); setTab('overview', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    if (e.target.id === 'homeNavGuides') { enterApp(); setTab('tierlist', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const en = e.target.closest && e.target.closest('[data-home-enter]');
+    if (en || e.target.id === 'homeEnter') { enterApp(); setTab(en ? en.dataset.homeEnter : 'overview', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   });
   // Change the selected player everywhere: state, saved choice, and the address bar (so the link is shareable).
   let swapT; const setSel = (tag) => { const prevSel = sel; sel = tag; try { localStorage.setItem('cf-player', tag); } catch (_) {}
@@ -836,6 +843,39 @@
         head.append(nm, el('span', 'sdot ' + seen(x.lastBattle).cls));
         const tro = el('div', 'sq-tro'); tro.append(F(x.trophies), ' 🏆');
         card.append(head, tro); host.append(card);
+      });
+    } }
+
+    // écran d'accueil — l'équipe en chiffres (données réelles, pas inventées)
+    { const host = $('homeNumbersGrid'); if (host) { host.replaceChildren();
+      const wrs = ps.map((x) => x.recent && x.recent.winRate).filter((v) => v != null);
+      const battles = ps.reduce((s, x) => s + ((x.recent && x.recent.list && x.recent.list.length) || 0), 0);
+      const stats = [
+        ['Trophées de l’équipe', ps.reduce((s, x) => s + (x.trophies || 0), 0), ''],
+        ['Meilleur score', ps.length ? Math.max(...ps.map((x) => x.trophies || 0)) : null, ''],
+        ['Combats récents', battles, ''],
+        ['Victoires récentes', wrs.length ? Math.round(wrs.reduce((a, b) => a + b, 0) / wrs.length) : null, ' %'],
+      ];
+      stats.forEach(([lbl, val, suf]) => {
+        const c = el('div', 'home-num');
+        const big = el('div', 'big home-num-v', val == null ? '—' : F(val) + suf);
+        if (val != null) { big.dataset.final = val; big.dataset.suffix = suf; }
+        c.append(big, el('p', 'home-num-lbl', lbl)); host.append(c);
+      });
+    } }
+
+    // écran d'accueil — classement interne aux trophées actuels (données réelles)
+    { const host = $('homeRank'); if (host) { host.replaceChildren();
+      const medal = ['gold', 'silver', 'bronze'], ic = ['🥇', '🥈', '🥉'];
+      [...ps].sort((a, b) => b.trophies - a.trophies).forEach((x, i) => {
+        const row = el('button', 'home-rank-row' + (medal[i] ? ' ' + medal[i] : '')); row.type = 'button';
+        row.onclick = () => { enterApp(); setSel(x.tag); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        row.append(el('span', 'home-rank-medal', ic[i] || (i + 1) + '.'));
+        const photo = SQUAD_PHOTO[x.tag];
+        if (photo) row.append(img(photo, 'home-rank-ic', '')); else if (x.icon) row.append(img(IMG.icon(x.icon), 'home-rank-ic', ''));
+        row.append(el('span', 'home-rank-nm', x.name));
+        row.append(el('span', 'home-rank-v', F(x.trophies) + ' 🏆'));
+        host.append(row);
       });
     } }
 
@@ -1434,7 +1474,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v42';
+  const BUILD = 'v43';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });
