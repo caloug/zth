@@ -508,6 +508,7 @@
     o.kpis = () => { if (calm()) return; document.querySelectorAll('.pane[data-pane="overview"] .big').forEach((n) => { const t = n.textContent.trim(); if (!/^\d[\d\s\u00a0\u202f]*$/.test(t) || n.children.length) return; const v = parseInt(t.replace(/\D/g, ''), 10); if (v > 0) tween(n, 0, v, 700, F); }); };
     o.homeBat = () => { const src = document.getElementById('batL'), dst = document.getElementById('batHome'); if (!src || !dst) return; dst.replaceChildren(...[...src.children].slice(0, 3).map((n) => n.cloneNode(true))); document.getElementById('homeBat').hidden = !dst.children.length; };
     document.addEventListener('click', (e) => { if (e.target.id === 'homeAll') setTab('combats', true); });
+    document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#brandHome')) { showHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
     const fadeChips = () => { const c = document.getElementById('chips'); if (c) c.classList.toggle('fade', c.scrollWidth > c.clientWidth + 1); };
     window.addEventListener('resize', fadeChips);
     o.afterRender = (switching) => {
@@ -682,9 +683,14 @@
     wrTypeChart('gWRlad', 'lw', 'll', 'var(--y)', 'Trophées'); wrTypeChart('gWRrk', 'rw', 'rl', 'var(--pink)', 'Classé');
   }
   const normTag = (t) => (t || '').replace(/^#/, '').toUpperCase();
-  let sel = null;
-  try { sel = normTag(new URLSearchParams(location.search).get('p')); } catch (_) {}
+  let sel = null, cameFromUrl = false;
+  try { sel = normTag(new URLSearchParams(location.search).get('p')); cameFromUrl = !!sel; } catch (_) {}
   if (!sel) { try { sel = localStorage.getItem('cf-player'); } catch (_) {} }
+  // Écran d'accueil (choix du joueur) : montré une fois par session, sauf lien direct avec ?p=.
+  let homeMode = false; try { homeMode = !cameFromUrl && !sessionStorage.getItem('cf-entered'); } catch (_) {}
+  const showHome = () => { homeMode = true; document.body.classList.add('pre-home'); const h = $('homeScreen'); if (h) h.hidden = false; };
+  const enterApp = () => { homeMode = false; try { sessionStorage.setItem('cf-entered', '1'); } catch (_) {} document.body.classList.remove('pre-home'); const h = $('homeScreen'); if (h) h.hidden = true; };
+  if (homeMode) showHome();
   // Change the selected player everywhere: state, saved choice, and the address bar (so the link is shareable).
   let swapT; const setSel = (tag) => { const prevSel = sel; sel = tag; try { localStorage.setItem('cf-player', tag); } catch (_) {}
     try { const u = new URL(location.href); u.searchParams.set('p', tag); history.replaceState(null, '', u); } catch (_) {}
@@ -799,12 +805,12 @@
     const leadTag = ps.reduce((m, x) => x.trophies > m.trophies ? x : m, ps[0]).tag;
     ps.forEach((x) => { const b = el('button', 'chip' + (x.tag === leadTag ? ' lead' : '')); const sv = seen(x.lastBattle); b.append(el('span', 'sdot ' + sv.cls)); if (x.icon) b.append(img(IMG.icon(x.icon), null, '')); b.append(x.name + ' · ' + F(x.trophies) + ' 🏆'); b.title = sv.label; b.setAttribute('aria-pressed', x.tag === p.tag); b.onclick = () => setSel(x.tag); ch.append(b); });
 
-    // squad home — snapshot des 3 joueurs, clic = ouvrir son profil
-    { const host = $('sqHome'); if (host) { host.replaceChildren();
+    // écran d'accueil — snapshot des 3 joueurs, clic = entrer dans l'app sur ce profil
+    { const host = $('homeGrid'); if (host) { host.replaceChildren();
       ps.forEach((x) => {
-        const card = el('button', 'sq-card' + (x.tag === p.tag ? ' on' : '')); card.type = 'button';
-        card.setAttribute('aria-current', x.tag === p.tag ? 'true' : 'false');
-        card.onclick = () => { setSel(x.tag); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        const card = el('button', 'sq-card' + (x.tag === p.tag && !homeMode ? ' on' : '')); card.type = 'button';
+        card.setAttribute('aria-current', x.tag === p.tag && !homeMode ? 'true' : 'false');
+        card.onclick = () => { enterApp(); setSel(x.tag); window.scrollTo({ top: 0, behavior: 'smooth' }); };
         const head = el('div', 'sq-head');
         const photo = SQUAD_PHOTO[x.tag];
         if (photo) head.append(img(photo, 'sq-ic', ''));
@@ -1417,7 +1423,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v40';
+  const BUILD = 'v41';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

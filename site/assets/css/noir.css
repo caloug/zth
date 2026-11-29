@@ -183,12 +183,8 @@ html body .bt .m small, html body .bt .r small, html body .bt small { font-size:
 html body .mp-n small, html body .mp-v small, html body .mb-row small, html body .mp small, html body .tag small { font-size: 11px; }
 
 /* =========================================================================
-   Page d'accueil de l'escouade : snapshot des 3 joueurs côte à côte,
-   avant le profil détaillé du joueur sélectionné.
+   Cartes joueur réutilisées par l'écran d'accueil (.home-grid ci-dessous).
    ========================================================================= */
-.squad-home { padding-bottom: 16px; }
-.sq-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
-@media (max-width: 680px) { .sq-grid { grid-template-columns: 1fr; } }
 .sq-card { display: flex; flex-direction: column; gap: 7px; text-align: left; font: inherit; color: inherit; cursor: pointer;
   background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)); border: 1px solid var(--line); border-radius: var(--r);
   padding: 13px 14px; transition: border-color .2s ease, background-color .2s ease; }
@@ -206,3 +202,21 @@ body.light .sq-card { background: linear-gradient(180deg, rgba(9,9,11,.03), rgba
 .sq-wr { margin: 0; font-size: 12px; min-height: 15px; }
 .sq-wr.g { color: var(--ok); }
 .sq-wr.b { color: var(--bad); }
+
+button.tb-brand { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; min-height: 44px; }
+
+/* =========================================================================
+   Écran d'accueil : choisir un joueur de l'escouade avant d'entrer dans l'app.
+   ========================================================================= */
+#appBody { display: contents; }
+body.pre-home #appBody { display: none; }
+.home-screen { max-width: 640px; margin: 0 auto; padding: 20px 4px 40px; }
+.home-head { text-align: center; padding: 10px 0 22px; }
+.home-head .kicker { color: var(--muted); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 2px; }
+.home-head h1 { font-family: var(--font-head); font-size: 34px; margin: 0 0 8px; letter-spacing: -.01em; }
+.home-head .meta { color: var(--muted); font-size: 14px; margin: 0; }
+.home-grid { display: flex; flex-direction: column; gap: 12px; }
+.home-grid .sq-card { padding: 16px 18px; }
+.home-grid .sq-ic { width: 46px; height: 46px; }
+.home-grid .sq-nm { font-size: 17px; }
+.home-grid .sq-tro { font-size: 25px; }

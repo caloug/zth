@@ -33,7 +33,7 @@
 <div class="gradient-blur" aria-hidden="true"></div>
 <div class="wrap">
   <header class="topbar" id="topbar">
-    <div class="tb-brand"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span><b>ZTH</b> Stats</span></div>
+    <button class="tb-brand" id="brandHome" type="button" aria-label="Retour à l'accueil"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span><b>ZTH</b> Stats</span></button>
     <div class="tb-status"><span class="live"></span><span>mis à jour <span id="ago">…</span></span></div>
     <div class="tb-actions">
       <button class="icon-btn glass" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="Plus d'actions"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
@@ -49,6 +49,12 @@
   <p class="err" id="loadErr" hidden role="alert"><span id="loadErrMsg">Impossible de charger les stats pour l'instant. Les dernières données connues restent affichées.</span> <button class="btn" id="retry" type="button">Réessayer</button> Nouvel essai automatique dans 1 minute.</p>
   <p class="warnbox" id="staleBar" hidden></p>
 
+  <section class="home-screen" id="homeScreen" hidden>
+    <div class="home-head"><p class="kicker">Bienvenue sur</p><h1>ZTH Stats</h1><p class="meta">Choisis un joueur pour voir son profil complet</p></div>
+    <div class="home-grid" id="homeGrid"></div>
+  </section>
+
+  <div id="appBody">
   <section class="hero">
     <canvas class="hero-fx" id="heroFx" aria-hidden="true"></canvas><div class="hero-veil" aria-hidden="true"></div>
     <div class="hero-top">
@@ -87,11 +93,6 @@
   <div class="pane" data-pane="brawlers"></div>
   <div class="pane" data-pane="equipe"></div>
   <div class="pane" data-pane="tierlist"></div>
-
-  <section class="card squad-home" data-tab="overview" data-o="-1">
-    <div class="ghead"><h2>Escouade ZTH</h2><p class="note" style="margin:0">Touche un joueur pour voir son profil complet</p></div>
-    <div class="sq-grid" id="sqHome"></div>
-  </section>
 
   <section class="card intro-card" id="introCard" data-tab="overview" data-o="0" hidden><button type="button" class="x" id="introX" aria-label="Fermer"></button><h2>Les stats de l'escouade ZTH</h2><p>Trophées, victoires et brawlers de chaque joueur, côte à côte. Mis à jour toutes les 5 minutes depuis l'API officielle de Brawl Stars.</p></section>
   <section class="grid" data-tab="overview" data-o="1">
@@ -268,6 +269,7 @@
   <div class="foot-big" aria-hidden="true">ZTH</div>
   <p class="foot">Données de l'API officielle Brawl Stars, actualisées toutes les 5 minutes environ. Images : <a href="https://brawlify.com" style="color:inherit">Brawlify</a>.<br>Ces stats sont publiques : toute personne qui a le lien peut les voir (tags, combats récents, heures de jeu). Pour retirer un joueur, il suffit de le demander à C.A.<br><button type="button" class="lnk" id="motionToggle">Animations : activées</button><br>
     <span class="legal">Ce contenu n'est pas affilié à Supercell, ni approuvé, sponsorisé ou spécifiquement validé par Supercell, et Supercell n'en est pas responsable. Pour plus d'informations, voir la <a href="https://supercell.com/fan-content-policy" style="color:inherit">Politique de contenu des fans de Supercell</a>.</span></p>
+  </div>
 </div>
 
 <script src="assets/js/fx.js"></script>

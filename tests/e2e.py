@@ -85,7 +85,7 @@ with sync_playwright() as pw:
         if m == 'abort': return route.abort()
     c2 = ctx(b, service_workers='block'); q = c2.new_page(); e2 = []
     q.on('pageerror', lambda e: e2.append(str(e))); q.route('**/data.json*', handler)
-    state['mode'] = '500'; q.goto(URL); settle(q, 1800)
+    state['mode'] = '500'; q.goto(URL + '?p=AAA111'); settle(q, 1800)
     check('B1 first load fails: error banner shown, not stuck on loading', q.is_visible('#loadErr') and not q.evaluate("document.body.classList.contains('loading')"))
     check('B2 error message explains the failure', 'Impossible' in q.inner_text('#loadErrMsg'))
     state['mode'] = 'ok'; q.click('#retry'); settle(q, 1800)
@@ -113,7 +113,7 @@ with sync_playwright() as pw:
     check('E2 no uncaught errors during failure scenarios', not e2, e2)
     c2.close()
     # ---- G/H/F: real service worker ----
-    c3 = ctx(b); s = c3.new_page(); s.goto(URL); settle(s, 3200)
+    c3 = ctx(b); s = c3.new_page(); s.goto(URL + '?p=AAA111'); settle(s, 3200)
     s.reload(); settle(s, 2200)
     check('G0 service worker controls the page', s.evaluate('!!navigator.serviceWorker.controller'))
     for i in range(3): s.evaluate("fetch('data.json?t=' + Date.now() + Math.random())"); s.wait_for_timeout(200)
@@ -149,7 +149,7 @@ with sync_playwright() as pw:
     # ---- I. timezone independence ----
     snap = {}
     for tz in ('Europe/Zurich', 'America/Los_Angeles', 'Pacific/Kiritimati'):
-        cz = ctx(b, timezone_id=tz, service_workers='block'); z = cz.new_page(); z.goto(URL + '#combats'); settle(z, 2800)
+        cz = ctx(b, timezone_id=tz, service_workers='block'); z = cz.new_page(); z.goto(URL + '?p=AAA111#combats'); settle(z, 2800)
         z.evaluate("document.querySelector('.bt[data-b]').click()"); settle(z, 900)
         snap[tz] = (z.evaluate("(document.querySelector('#specCap')||{}).textContent || ''"), re.sub(r'\s+', ' ', z.evaluate("(document.querySelector('.bd-grid')||{}).textContent || ''")))
         cz.close()
@@ -157,12 +157,26 @@ with sync_playwright() as pw:
     check('I1 hour-based statistics and battle times are identical in every visitor timezone', len(vals) == 1 and all(v[1] for v in vals), snap)
     # ---- K. responsive: no horizontal overflow on any tab ----
     for (w, h) in ((320, 640), (390, 844), (768, 1024), (1280, 800), (844, 390)):
-        cr = b.new_context(viewport={'width': w, 'height': h}, service_workers='block'); r = cr.new_page(); r.goto(URL); settle(r, 2000)
+        cr = b.new_context(viewport={'width': w, 'height': h}, service_workers='block'); r = cr.new_page(); r.goto(URL + '?p=AAA111'); settle(r, 2000)
         for tab in ('overview', 'combats', 'brawlers', 'equipe', 'tierlist'):
             r.evaluate(f"document.querySelector('.dock-btn[data-go={tab}]').click()"); r.wait_for_timeout(500)
             sw = r.evaluate('document.documentElement.scrollWidth - innerWidth')
             check(f'K {w}x{h} {tab}: no horizontal overflow', sw <= 1, sw)
         cr.close()
+    # ---- L. home screen (squad picker) on a fresh visit ----
+    c4 = ctx(b, service_workers='block'); h = c4.new_page(); h.goto(URL); settle(h, 2600)
+    check('L1 fresh visit (no ?p=) shows the home screen, app hidden', h.is_visible('#homeScreen') and not h.is_visible('.hero'))
+    check('L2 home screen lists every squad player', h.evaluate("document.querySelectorAll('#homeGrid .sq-card').length") == len(GOOD['players']))
+    h.evaluate("document.querySelector('#homeGrid .sq-card[aria-current=\"false\"], #homeGrid .sq-card').click()"); settle(h, 1200)
+    check('L3 picking a player enters the app and hides the home screen', h.is_hidden('#homeScreen') and h.is_visible('.hero') and 'P_' in name_of(h))
+    h.reload(); settle(h, 2400)
+    check('L4 reloading after entering does not show the home screen again', h.is_hidden('#homeScreen') and h.is_visible('.hero'))
+    h.click('#brandHome'); settle(h, 600)
+    check('L5 clicking the logo returns to the home screen', h.is_visible('#homeScreen') and not h.is_visible('.hero'))
+    c4.close()
+    c5 = ctx(b, service_workers='block'); h2 = c5.new_page(); h2.goto(URL + '?p=BBB222'); settle(h2, 2400)
+    check('L6 a direct ?p= link skips the home screen', h2.is_hidden('#homeScreen') and 'P_BBB222' in name_of(h2))
+    c5.close()
     b.close()
 bad = [n for n, ok in results if not ok]
 print(f'\n{len(results) - len(bad)}/{len(results)} passed'); sys.exit(1 if bad else 0)
