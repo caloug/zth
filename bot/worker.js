@@ -176,6 +176,16 @@ export default {
     const url = new URL(request.url);
     // public config endpoint, read by the stats updater to know if notifications are on
     if (request.method === 'GET' && url.pathname === '/config.json') return json(await getConfig(env));
+    // public lookup for the /lookup/ page: any player tag -> official API via the RoyaleAPI proxy (key = secret BS_KEY)
+    const pm = url.pathname.match(/^\/player\/([0-9A-Za-z]+)$/);
+    if (request.method === 'OPTIONS') return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS' } });
+    if (request.method === 'GET' && pm) {
+      const tag = pm[1].toUpperCase().replace(/O/g, '0');
+      const cors = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
+      if (!/^[0289PYLQGRJCUV]{3,14}$/.test(tag)) return new Response('{"reason":"Invalid tag"}', { status: 400, headers: cors });
+      const r = await fetch(`https://bsproxy.royaleapi.dev/v1/players/%23${tag}`, { headers: { Authorization: `Bearer ${env.BS_KEY}` }, cf: { cacheTtl: 60, cacheEverything: true } });
+      return new Response(await r.text(), { status: r.status, headers: cors });
+    }
     if (request.method === 'GET') return new Response('ZTH bot en ligne ✅', { status: 200 });
     const body = await request.text();
     if (!(await verify(request, body, env.DISCORD_PUBLIC_KEY))) return new Response('bad signature', { status: 401 });
