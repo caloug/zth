@@ -1,3 +1,9 @@
+<!-- ZTH Stats — page unique en vanilla JS (pas de framework, pas de build), pensée pour charger vite en 4G.
+     Les sections ci-dessous sont toutes dans le DOM dès le départ (pas de routing) : chaque <section> porte
+     data-tab="overview|combats|equipe|brawlers|tierlist" pour savoir à quel onglet elle appartient, et
+     data-o="n" pour son rang d'affichage dans cet onglet. app.js (setTab) se contente de montrer/cacher
+     selon l'onglet actif — voir assets/js/app.js pour le rendu des données et assets/css/noir.css pour
+     le thème actif (les autres fichiers CSS sont d'anciens thèmes gardés en option, voir plus bas). -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -20,6 +26,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ZTH Stats">
+<!-- styles.css = mise en page de base. Les quatre suivants sont d'anciens habillages (gardés pour pouvoir y
+     revenir) ; noir.css est chargé en dernier donc c'est lui qui gagne en cas de conflit : c'est le thème actif. -->
 <link rel="stylesheet" href="assets/css/styles.css">
 <link rel="stylesheet" href="assets/css/chrome.css">
 <link rel="stylesheet" href="assets/css/bars.css">
@@ -49,6 +57,8 @@
   <p class="err" id="loadErr" hidden role="alert"><span id="loadErrMsg">Impossible de charger les stats pour l'instant. Les dernières données connues restent affichées.</span> <button class="btn" id="retry" type="button">Réessayer</button> Nouvel essai automatique dans 1 minute.</p>
   <p class="warnbox" id="staleBar" hidden></p>
 
+  <!-- Écran d'accueil : montré une fois par session (voir homeMode dans app.js), sauf arrivée via un lien ?p=
+       direct. Cliquer sur un joueur appelle enterApp() puis cache cette section pour de bon. -->
   <section class="home-screen" id="homeScreen" hidden>
     <nav class="home-nav">
       <button class="home-logo" type="button" id="homeLogoBtn" aria-label="ZTH — haut de la page"><img src="icon-192.png" alt="" width="26" height="26"><b>ZTH</b></button>
@@ -136,6 +146,8 @@
 
   <div class="chips" id="chips"></div>
 
+  <!-- Dock façon iOS : data-go sur chaque bouton doit matcher un data-tab plus bas. ZFX.dock() gère l'effet
+       de loupe qui suit le pointeur ; la pastille #dockPill glisse derrière l'onglet actif en pur CSS. -->
   <nav class="dock glass" id="tabs" aria-label="Sections" style="--i:0">
     <div class="dock-track" role="tablist">
       <span class="dock-pill" id="dockPill" aria-hidden="true"><i></i></span>

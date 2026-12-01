@@ -1,3 +1,6 @@
+  /* styles.css — couche de base (v1) : variables de couleur d'origine, layout du .wrap, grilles, cartes,
+     graphiques, dock… Les fichiers chargés après (chrome/bars/clean/kiln/noir) ne font que repeindre par-dessus ;
+     si une règle de mise en page manque ailleurs, elle est probablement ici. */
   @font-face { font-family: "Lilita One"; src: url("../../fonts/LilitaOne.woff2") format("woff2"); font-display: swap; }
   :root { --y: #FFC93C; --pink: #FF3D7F; --purple: #6C3BFF; --ok: #3DDC84; --bad: #FF5C6C;
           --fg: #F3F0FF; --muted: #A9A3C4; --bg: #0E0A1F; --panel: #1A1433; --line: #2E2550; --grid: #2A2245; --r: 14px; }

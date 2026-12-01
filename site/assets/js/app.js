@@ -1,7 +1,14 @@
+// ZTH Stats — toute la logique de la page en un seul fichier (pas de build, pas de framework : juste
+// `fetch` les JSON, pousser le résultat dans le DOM). Tout est dans une IIFE pour ne rien fuiter en global
+// à part window.ZFX (fx.js) et quelques clés localStorage/sessionStorage préfixées "cf-"/"zth-".
+// Plan du fichier : helpers tout en haut (TIERS/emblemSvg = l'emblème ranked en SVG, IMG = les URLs Brawlify),
+// puis les graphiques SVG faits main (lineChart/barChart/donutChart), le système d'animation `M`, et enfin
+// drawGraphs() + render() qui remplissent la page à chaque chargement de données (voir loadData plus bas).
 (() => {
   const $ = (id) => document.getElementById(id);
   const F = (v) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('fr-CH').replace(/[’']/g, ' ');
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // Noms FR des modes de jeu (l'API renvoie des clés anglaises type "gemGrab") + couleurs pour les graphiques/combats.
   const MODES = { gemGrab: 'Razzia de gemmes', brawlBall: 'Brawlball', brawlBall5V5: 'Brawlball 5c5', heist: 'Braquage', bounty: 'Prime', knockout: 'Hors-jeu',
     knockout5V5: 'Hors-jeu 5c5', hotZone: 'Zone réservée', soloShowdown: 'Survivant solo', duoShowdown: 'Survivant duo', trioShowdown: 'Survivant trio',
     wipeout: 'Élimination', wipeout5V5: 'Élimination 5c5', duels: 'Duels', basketBrawl: 'Basket Brawl', volleyBrawl: 'Volley Brawl', payload: 'Convoi',
@@ -30,6 +37,8 @@
     const [name, bg, c1, c2, path] = TIERS[i];
     return { i, name: (name + ' ' + div).trim(), bg, c1, c2, path, div: i === 7 ? '' : String(((nn - 1) % 3) + 1) };
   };
+  // Dessine l'emblème de rang à la main (pas d'image à charger) : forme du palier + dégradé + reflet du haut,
+  // et des petites étincelles ajoutées à partir de Légendaire (t.i > 3) pour que ça "sente" le rang élevé.
   const emblemSvg = (t) => {
     const id = 'em' + t.i + Math.random().toString(36).slice(2, 7);
     const sparkles = [[1, 3], [47, 3], [1, 45], [47, 45]].slice(0, Math.max(0, t.i - 3))
@@ -204,6 +213,8 @@
   }
 
   // ---------- battles, events, club, Swiss ranks, brawler grid ----------
+  // Une ligne de la liste "Derniers combats" : icône de mode + brawler joué, résultat (ou le rang au Survivant),
+  // et le gain/perte de trophées s'il y en a. Le combat entier est aussi stocké dans data-b pour la modale de détail.
   function battleRowEl(b) {
     const sd = /Showdown/i.test(b.mode || '');
     const res = b.result === 'win' ? 'win' : b.result === 'loss' ? 'loss' : '';
@@ -219,6 +230,7 @@
     row.tabIndex = 0; row.setAttribute('role', 'button'); row.setAttribute('aria-label', 'Détail du combat : ' + (b.map || mode(b.mode || 'unknown')));
     return row;
   }
+  // Une ligne "winrate par map" : barre de progression colorée selon le taux (vert ≥ 55 %, rouge < 45 %, jaune entre les deux).
   function mapRowEl(m) {
     const r = el('div', 'mp'); const ic = el('div', 'mp-i'); if (m.mapId) ic.append(img(IMG.map(m.mapId), 'mm', m.map)); if (m.modeId != null) ic.append(img(IMG.mode(m.modeId), 'mo', ''));
     const n = el('div', 'mp-n'); n.append(el('b', null, m.map || '—'), el('small', null, mode(m.mode || 'unknown') + ' · ' + m.n + ' combat' + (m.n > 1 ? 's' : '')));
@@ -228,6 +240,8 @@
     r.append(ic, n, t, v); return r;
   }
   const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  // Mini calendrier du mois en cours, une pastille verte/rouge par jour selon le winrate de ce jour-là
+  // (type = 'ladder' pour les trophées normaux ou 'ranked' pour le classé — deux calendriers séparés dans l'UI).
   function renderCal(boxId, p, type) {
     const box = $(boxId); if (!box) return; box.replaceChildren();
     const map = new Map((p.wrLog && p.wrLog.day || []).map((d) => [d.k, d]));
@@ -246,6 +260,8 @@
     }
     box.append(grid);
   }
+  // Remplit les sous-onglets "Trophées" et "Classé" de la page Combats : calendrier, derniers combats et maps,
+  // une fois pour chaque type (ladder/ranked), sur le joueur sélectionné.
   function renderTypeTabs(p) {
     renderCal('calLad', p, 'ladder'); renderCal('calRk', p, 'ranked');
     const listFor = (type) => [...((p.recent && p.recent.list) || [])].reverse().filter((b) => type === 'ranked' ? (b.type === 'soloRanked' || b.type === 'teamRanked') : b.type === 'ranked');
