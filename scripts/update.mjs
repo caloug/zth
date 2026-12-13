@@ -111,8 +111,11 @@ async function loadStore(url, key, fileEnv) {
     try { return JSON.parse(await readFile(process.env[fileEnv], 'utf8'))[key] || []; }
     catch (e) { if (e.code === 'ENOENT') return []; throw e; }
   }
+  // 5 essais (pas 3) : le CDN de GitHub Pages renvoie de temps en temps une réponse tronquée
+  // juste après un déploiement (course avec la propagation du cache) — un ou deux essais de plus
+  // suffisent largement à passer ce creux sans jamais risquer d'écraser une bonne donnée.
   let lastErr;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 5; attempt++) {
     try {
       const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(20000) });
       if (res.status === 404) { console.log(`No ${key} yet at ${url}, starting fresh.`); return []; }
