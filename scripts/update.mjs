@@ -7,6 +7,7 @@
 // Set BS_API_BASE to use another server (default: RoyaleAPI proxy).
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { notify } from './notify.mjs';
 const DUMP = process.env.BS_DUMP_DIR; // when set, save every raw API answer there (for offline tests)
 
@@ -111,9 +112,17 @@ async function loadStore(url, key, fileEnv) {
     try { return JSON.parse(await readFile(process.env[fileEnv], 'utf8'))[key] || []; }
     catch (e) { if (e.code === 'ENOENT') return []; throw e; }
   }
-  // 5 essais (pas 3) : le CDN de GitHub Pages renvoie de temps en temps une réponse tronquée
-  // juste après un déploiement (course avec la propagation du cache) — un ou deux essais de plus
-  // suffisent largement à passer ce creux sans jamais risquer d'écraser une bonne donnée.
+  // Le workflow restaure (via actions/cache) la copie que CE run a lui-même publiée la fois
+  // précédente : si elle est là et lisible, on l'utilise directement et on évite complètement
+  // le CDN de GitHub Pages — donc aussi la course avec son propre déploiement qui, de temps en
+  // temps, renvoyait une réponse tronquée même après plusieurs essais. Cache froid ou fichier
+  // abîmé ? on retombe sur le téléchargement ci-dessous, exactement comme avant.
+  if (process.env.STORE_CACHE_DIR) {
+    try {
+      const j = JSON.parse(await readFile(join(process.env.STORE_CACHE_DIR, basename(url)), 'utf8'));
+      if (Array.isArray(j[key])) return j[key];
+    } catch { /* pas de cache ou fichier corrompu : on retente via le réseau plus bas */ }
+  }
   let lastErr;
   for (let attempt = 1; attempt <= 5; attempt++) {
     try {

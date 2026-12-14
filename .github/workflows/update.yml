@@ -33,15 +33,33 @@ jobs:
       - name: Run the tests
         run: node --test "tests/*.test.mjs"
 
+      # Restaure la copie que CE workflow a lui-même publiée au run précédent, pour que
+      # update.mjs n'ait plus besoin de retélécharger data/history/battles.json depuis
+      # caloug.github.io (ce qui donnait parfois une réponse tronquée juste après un déploiement).
+      - name: Restore last published data (skip the live CDN round-trip)
+        uses: actions/cache@v5
+        with:
+          path: .store-cache
+          key: store-${{ github.run_id }}
+          restore-keys: |
+            store-
+
       - name: Fetch stats from the Brawl Stars API
         env:
           BS_API_KEY: ${{ secrets.BS_API_KEY }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           BOT_CONFIG_URL: ${{ vars.BOT_CONFIG_URL }}
+          STORE_CACHE_DIR: .store-cache
         run: node scripts/update.mjs
 
       - name: Validate the generated JSON (a failure here stops the deployment)
         run: node scripts/validate.mjs site
+
+      - name: Save this run's data for the cache (next run reads it instead of the CDN)
+        if: always()
+        run: |
+          mkdir -p .store-cache
+          cp site/data.json site/history.json site/battles.json site/winrate.json .store-cache/ 2>/dev/null || true
 
       - uses: actions/configure-pages@v6
 
