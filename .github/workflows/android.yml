@@ -1,0 +1,58 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # publier l'APK dans la release « apk »
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Clé de signature : secrets ANDROID_KEYSTORE_B64 + ANDROID_KEYSTORE_PASS s'ils existent (mises à jour sans désinstaller),
+      # sinon une clé temporaire (l'APK marche, mais une nouvelle version demandera de désinstaller l'ancienne).
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS_SECRET: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          KS="$RUNNER_TEMP/zth.jks"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS_SECRET" ]; then
+            echo "$KS_B64" | base64 -d > "$KS"; PASS="$KS_PASS_SECRET"
+          else
+            PASS=$(openssl rand -hex 16); echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore "$KS" -storepass "$PASS" -keypass "$PASS" -alias zth -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ZTH Stats, O=ZTH, C=CH" >/dev/null 2>&1
+            echo "::warning::Pas de clé de signature en secret : clé temporaire utilisée."
+          fi
+          echo "KS=$KS" >> "$GITHUB_ENV"; echo "KS_PASS=$PASS" >> "$GITHUB_ENV"
+
+      - name: Build the APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.${{ github.run_number }}
+        run: android/build.sh
+
+      - name: Publish (release « apk », lien fixe)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk >/dev/null 2>&1 || gh release create apk --title "ZTH Stats pour Android" --latest=false \
+            --notes "Appli Android de ZTH Stats (tablette et téléphone). Télécharger zth-stats.apk ci-dessous puis l'ouvrir pour l'installer."
+          gh release upload apk android/build/zth-stats.apk --clobber
+          echo "APK: https://github.com/${{ github.repository }}/releases/download/apk/zth-stats.apk" >> "$GITHUB_STEP_SUMMARY"

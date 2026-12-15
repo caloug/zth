@@ -798,6 +798,7 @@
   // ---------- render ----------
   function render() { try {
     const ps = data.players; const p = player(); sel = p.tag;
+    if (typeof wdFillBrawlers === 'function') wdFillBrawlers();
 
     // hero
     { const w = $('hWarn'), since = p.staleSince && Number.isFinite(Date.parse(p.staleSince)) ? ' (depuis le ' + DT.format(new Date(p.staleSince)) + ')' : '';
@@ -1407,6 +1408,80 @@
   document.addEventListener('click', openRow);
   document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.bt[data-b]')) { e.preventDefault(); openRow(e); } });
 
+  // ---------- onglet Monde : classement officiel Brawl Stars, interrogé en direct via le Worker brawl-lookup
+  // (ce n'est pas dans data.json : contrairement au reste du site, ça ne porte que sur 3 joueurs fixes, alors
+  // qu'ici n'importe quelle région / n'importe quel brawler doit être consultable — donc un appel à la demande) ----------
+  const WD_API = 'https://brawl-lookup.calebzth.workers.dev';
+  const wdColor = (c) => typeof c === 'string' && /^0x[0-9a-f]{8}$/i.test(c) ? '#' + c.slice(4) : null; // l'API brute renvoie "0xAARRGGBB", pas déjà converti comme dans data.json
+  let wdSub = 'players', wdReq = 0; const wdCache = new Map();
+  function wdSeg(sub) {
+    if (!['players', 'clubs', 'brawlers'].includes(sub)) sub = 'players';
+    wdSub = sub;
+    document.querySelectorAll('#wdSeg button').forEach((b) => b.classList.toggle('on', b.dataset.sub === sub));
+    $('wdSeg').style.setProperty('--i', ['players', 'clubs', 'brawlers'].indexOf(sub));
+    $('wdBrawlerWrap').hidden = sub !== 'brawlers';
+    wdLoad();
+  }
+  document.querySelectorAll('#wdSeg button').forEach((b) => { b.onclick = () => wdSeg(b.dataset.sub); });
+  $('wdRegion').onchange = () => wdLoad();
+  $('wdBrawler').onchange = () => wdLoad();
+  function wdFillBrawlers() {
+    const sel = $('wdBrawler'); if (!data || !Array.isArray(data.allBrawlers) || sel.children.length) return;
+    [...data.allBrawlers].sort((a, b) => a.name.localeCompare(b.name)).forEach((b) => { const o = document.createElement('option'); o.value = b.id; o.textContent = b.name; sel.append(o); });
+  }
+  async function wdLoad() {
+    const region = $('wdRegion').value, type = wdSub, brawler = $('wdBrawler').value;
+    const list = $('wdList'), state = $('wdState');
+    if (type === 'brawlers') { wdFillBrawlers(); if (!brawler) { list.replaceChildren(); state.hidden = false; state.className = 'wd-state'; state.textContent = 'Choisis un brawler.'; return; } }
+    const key = region + ':' + type + ':' + (type === 'brawlers' ? brawler : '');
+    const myReq = ++wdReq;
+    if (wdCache.has(key)) { wdRender(wdCache.get(key)); return; }
+    list.replaceChildren(); state.hidden = false; state.className = 'wd-state'; state.textContent = 'Chargement du classement…';
+    let url = `${WD_API}/rankings?region=${encodeURIComponent(region)}&type=${type}`;
+    if (type === 'brawlers') url += `&brawler=${encodeURIComponent(brawler)}`;
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+      const res = await fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(t));
+      const j = await res.json().catch(() => null);
+      if (myReq !== wdReq) return; // une autre sélection a pris le relais entre-temps
+      if (!res.ok || !j || j.error) { state.className = 'wd-state err'; state.textContent = (j && j.error) || 'Le classement n\'a pas pu être chargé.'; return; }
+      const items = Array.isArray(j.items) ? j.items : [];
+      wdCache.set(key, items);
+      wdRender(items);
+    } catch (e) {
+      if (myReq !== wdReq) return;
+      state.className = 'wd-state err'; state.textContent = 'Le classement n\'a pas pu être chargé (connexion ou Worker indisponible).';
+    }
+  }
+  function wdRender(items) {
+    const list = $('wdList'), state = $('wdState');
+    if (!items.length) { list.replaceChildren(); state.hidden = false; state.className = 'wd-state'; state.textContent = 'Aucun résultat pour cette sélection.'; return; }
+    state.hidden = true;
+    const ourTags = new Set((data && data.players || []).map((p) => p.tag));
+    list.replaceChildren();
+    items.forEach((x) => {
+      const tag = (x.tag || '').replace('#', '');
+      const med = x.rank === 1 ? ' med1' : x.rank === 2 ? ' med2' : x.rank === 3 ? ' med3' : '';
+      const r = el('div', 'cm' + (ourTags.has(tag) ? ' me' : '') + med);
+      r.append(el('span', 'pos', '#' + x.rank));
+      if (wdSub === 'clubs') r.append(x.badgeId ? img(IMG.badge(x.badgeId), null, '') : el('span'));
+      else r.append(x.icon && x.icon.id ? img(IMG.icon(x.icon.id), null, '') : el('span'));
+      const n = el('div', 'n'); const nb = el('span', null, x.name);
+      if (x.nameColor && wdSub !== 'clubs' && !document.body.classList.contains('light')) { const c = wdColor(x.nameColor); if (c && c !== '#ffffff') nb.style.color = c; }
+      n.append(nb);
+      if (wdSub === 'clubs') n.append(el('small', null, F(x.memberCount) + ' membres'));
+      else if (x.club && x.club.name) n.append(el('small', null, x.club.name));
+      r.append(n, el('span', 'val', F(x.trophies)));
+      list.append(r);
+    });
+  }
+  (function wdInit() {
+    const wd = document.querySelector('.pane[data-pane="monde"]'); if (!wd) return;
+    let wasOn = wd.classList.contains('on');
+    new MutationObserver(() => { const on = wd.classList.contains('on'); if (on && !wasOn) wdLoad(); wasOn = on; }).observe(wd, { attributes: true, attributeFilter: ['class'] });
+    if (wasOn) wdLoad(); // l'URL pointait déjà sur #monde au chargement de la page
+  })();
+
   // ---------- tabs: move each tagged section into its pane, then switch panes ----------
   (function introCard() { const c = $('introCard'); if (!c) return; let seenIt = false; try { seenIt = localStorage.getItem('cf-intro2') === '1'; } catch (_) {} c.hidden = seenIt; $('introX').onclick = () => { c.hidden = true; try { localStorage.setItem('cf-intro2', '1'); } catch (_) {} }; })();
   (function guides() {
@@ -1415,7 +1490,7 @@
     G.forEach(([n, slug]) => { const a = document.createElement('a'); a.href = 'https://powerleagueprodigy.com/' + slug; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n; a.dataset.n = n.toLowerCase(); grid.appendChild(a); });
     inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); grid.querySelectorAll('a').forEach((a) => { a.style.display = !q || a.dataset.n.includes(q) ? '' : 'none'; }); });
   })();
-  const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist'];
+  const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde'];
   window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.ribbons(document.getElementById('heroFx')); ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
   (function layoutTabs() {
     TAB_LIST.forEach((t) => {
@@ -1490,7 +1565,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v44';
+  const BUILD = 'v45';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

@@ -156,6 +156,7 @@
       <button class="dock-btn" type="button" role="tab" data-go="brawlers" aria-label="Brawlers" aria-selected="false"><span class="dk-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><span class="dk-tx">Brawlers</span></button>
       <button class="dock-btn" type="button" role="tab" data-go="equipe" aria-label="Équipe" aria-selected="false"><span class="dk-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.5 14.2c2.4.2 4 1.6 4.5 4.3"/></svg></span><span class="dk-tx">Équipe</span></button>
       <button class="dock-btn" type="button" role="tab" data-go="tierlist" aria-label="Guides" aria-selected="false"><span class="dk-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span><span class="dk-tx">Guides</span></button>
+      <button class="dock-btn" type="button" role="tab" data-go="monde" aria-label="Monde" aria-selected="false"><span class="dk-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.8 2.6 4.3 5.8 4.3 9s-1.5 6.4-4.3 9c-2.8-2.6-4.3-5.8-4.3-9s1.5-6.4 4.3-9z"/></svg></span><span class="dk-tx">Monde</span></button>
     </div>
   </nav>
   <div class="pane on" data-pane="overview"></div>
@@ -163,6 +164,7 @@
   <div class="pane" data-pane="brawlers"></div>
   <div class="pane" data-pane="equipe"></div>
   <div class="pane" data-pane="tierlist"></div>
+  <div class="pane" data-pane="monde"></div>
 
   <section class="card intro-card" id="introCard" data-tab="overview" data-o="0" hidden><button type="button" class="x" id="introX" aria-label="Fermer"></button><h2>Les stats de l'escouade ZTH</h2><p>Trophées, victoires et brawlers de chaque joueur, côte à côte. Mis à jour toutes les 5 minutes depuis l'API officielle de Brawl Stars.</p></section>
   <section class="grid" data-tab="overview" data-o="1">
@@ -287,6 +289,30 @@
     <input id="gdFilter" class="gd-in" type="search" placeholder="Chercher un brawler…" aria-label="Chercher un guide de brawler" autocomplete="off">
     <div class="gd-grid" id="gdGrid"></div>
     <p class="note">Les guides sont hébergés sur powerleagueprodigy.com (Prodigy) et s'ouvrent sur leur site ; certains peuvent demander un compte ou un abonnement.</p></section>
+
+  <section class="card intro-card" data-tab="monde" data-o="0"><h2>Classement mondial</h2><p>Le classement officiel Brawl Stars — joueurs, clubs ou par brawler — pour n'importe quelle région, en direct depuis l'API.</p></section>
+  <section class="card" id="wdCard" data-tab="monde" data-o="1">
+    <div class="wd-ctl">
+      <label>Région <select id="wdRegion">
+        <option value="global">Mondial</option>
+        <option value="CH">Suisse</option>
+        <option value="FR">France</option>
+        <option value="BE">Belgique</option>
+        <option value="DE">Allemagne</option>
+        <option value="IT">Italie</option>
+        <option value="GB">Royaume-Uni</option>
+        <option value="US">États-Unis</option>
+        <option value="CA">Canada</option>
+        <option value="BR">Brésil</option>
+        <option value="ES">Espagne</option>
+      </select></label>
+      <div class="seg" id="wdSeg" role="group" aria-label="Type de classement"><span class="seg-pill" aria-hidden="true"><i></i></span><button type="button" class="on" data-sub="players">Joueurs</button><button type="button" data-sub="clubs">Clubs</button><button type="button" data-sub="brawlers">Par brawler</button></div>
+      <label id="wdBrawlerWrap" hidden>Brawler <select id="wdBrawler"></select></label>
+    </div>
+    <div id="wdState" class="wd-state" hidden></div>
+    <div id="wdList" class="bl"></div>
+    <p class="note">Classement officiel Brawl Stars (top 200), interrogé en direct — ce n'est pas rafraîchi toutes les 5 minutes comme le reste du site.</p>
+  </section>
   <section class="card" id="palmares" data-tab="equipe" data-o="0"><h2>Palmarès de l'équipe</h2>
     <h3 class="sub">Podium de la semaine</h3><div class="podium" id="podium"></div><p class="note">Qui a gagné le plus de trophées ces 7 derniers jours.</p>
     <h3 class="sub">Records</h3><div class="awards" id="records"></div>
