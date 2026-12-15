@@ -1414,23 +1414,56 @@
   const WD_API = 'https://brawl-lookup.calebzth.workers.dev';
   const wdColor = (c) => typeof c === 'string' && /^0x[0-9a-f]{8}$/i.test(c) ? '#' + c.slice(4) : null; // l'API brute renvoie "0xAARRGGBB", pas déjà converti comme dans data.json
   let wdSub = 'players', wdReq = 0, wdBrawlerId = null; const wdCache = new Map();
+  const WD_REGIONS = [['global', 'Mondial'], ['CH', 'Suisse'], ['FR', 'France'], ['BE', 'Belgique'], ['DE', 'Allemagne'], ['IT', 'Italie'], ['GB', 'Royaume-Uni'], ['US', 'États-Unis'], ['CA', 'Canada'], ['BR', 'Brésil'], ['ES', 'Espagne']];
+  let wdRegionVal = 'global', wdBrawlerVal = '';
+
+  // menu déroulant générique (natif <select> illisible sur certains navigateurs/thèmes, et pas d'icônes possibles dedans)
+  function wdDD(ddId, btnId, panelId) {
+    const dd = $(ddId), btn = $(btnId), panel = $(panelId);
+    function open() { document.querySelectorAll('.wd-dd-panel').forEach((p) => { if (p !== panel) { p.hidden = true; p.previousElementSibling.setAttribute('aria-expanded', 'false'); } }); panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); const s = panel.querySelector('.wd-dd-search'); if (s) { s.value = ''; wdFilterPanel(panel, ''); s.focus(); } }
+    function close() { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.onclick = (e) => { e.stopPropagation(); if (panel.hidden) open(); else close(); };
+    return { dd, btn, panel, open, close };
+  }
+  function wdFilterPanel(panel, q) {
+    q = q.trim().toLowerCase();
+    panel.querySelectorAll('.wd-dd-opt').forEach((o) => { o.hidden = q && !o.dataset.name.includes(q); });
+  }
+  const wdRegionDD = wdDD('wdRegionDD', 'wdRegionBtn', 'wdRegionPanel');
+  const wdBrawlerDD = wdDD('wdBrawlerDD', 'wdBrawlerBtn', 'wdBrawlerPanel');
+  document.addEventListener('click', (e) => { if (!e.target.closest('.wd-dd')) { wdRegionDD.close(); wdBrawlerDD.close(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { wdRegionDD.close(); wdBrawlerDD.close(); } });
+
+  WD_REGIONS.forEach(([code, name]) => {
+    const o = el('button', 'wd-dd-opt' + (code === wdRegionVal ? ' on' : ''));
+    o.type = 'button'; o.dataset.name = name.toLowerCase(); o.textContent = name;
+    o.onclick = () => { wdRegionVal = code; wdRegionDD.btn.querySelector('span').textContent = name; wdRegionDD.panel.querySelectorAll('.wd-dd-opt').forEach((x) => x.classList.toggle('on', x === o)); wdRegionDD.close(); wdLoad(); };
+    wdRegionDD.panel.append(o);
+  });
+
   function wdSeg(sub) {
     if (!['players', 'clubs', 'brawlers'].includes(sub)) sub = 'players';
     wdSub = sub;
     document.querySelectorAll('#wdSeg button').forEach((b) => b.classList.toggle('on', b.dataset.sub === sub));
     $('wdSeg').style.setProperty('--i', ['players', 'clubs', 'brawlers'].indexOf(sub));
-    $('wdBrawlerWrap').hidden = sub !== 'brawlers';
+    $('wdBrawlerDD').hidden = sub !== 'brawlers';
     wdLoad();
   }
   document.querySelectorAll('#wdSeg button').forEach((b) => { b.onclick = () => wdSeg(b.dataset.sub); });
-  $('wdRegion').onchange = () => wdLoad();
-  $('wdBrawler').onchange = () => wdLoad();
   function wdFillBrawlers() {
-    const sel = $('wdBrawler'); if (!data || !Array.isArray(data.allBrawlers) || sel.children.length) return;
-    [...data.allBrawlers].sort((a, b) => a.name.localeCompare(b.name)).forEach((b) => { const o = document.createElement('option'); o.value = b.id; o.textContent = b.name; sel.append(o); });
+    const panel = $('wdBrawlerPanel'); if (!data || !Array.isArray(data.allBrawlers) || panel.children.length) return;
+    const search = el('input', 'wd-dd-search'); search.type = 'search'; search.placeholder = 'Chercher un brawler…';
+    search.oninput = () => wdFilterPanel(panel, search.value);
+    panel.append(search);
+    [...data.allBrawlers].sort((a, b) => a.name.localeCompare(b.name)).forEach((b) => {
+      const o = el('button', 'wd-dd-opt'); o.type = 'button'; o.dataset.name = b.name.toLowerCase();
+      o.append(img(IMG.brawler(b.id), null, ''), el('span', null, b.name));
+      o.onclick = () => { wdBrawlerVal = String(b.id); wdBrawlerDD.btn.replaceChildren(img(IMG.brawler(b.id), null, ''), el('span', null, b.name)); panel.querySelectorAll('.wd-dd-opt').forEach((x) => x.classList.toggle('on', x === o)); wdBrawlerDD.close(); wdLoad(); };
+      panel.append(o);
+    });
   }
   async function wdLoad() {
-    const region = $('wdRegion').value, type = wdSub, brawler = $('wdBrawler').value;
+    const region = wdRegionVal, type = wdSub, brawler = wdBrawlerVal;
     const list = $('wdList'), state = $('wdState');
     if (type === 'brawlers') { wdFillBrawlers(); if (!brawler) { list.replaceChildren(); state.hidden = false; state.className = 'wd-state'; state.textContent = 'Choisis un brawler.'; return; } }
     wdBrawlerId = type === 'brawlers' ? brawler : null;
@@ -1567,7 +1600,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v47';
+  const BUILD = 'v48';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

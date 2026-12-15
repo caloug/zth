@@ -293,21 +293,17 @@
   <section class="card intro-card" data-tab="monde" data-o="0"><h2>Classement mondial</h2><p>Le classement officiel Brawl Stars — joueurs, clubs ou par brawler — pour n'importe quelle région, en direct depuis l'API.</p></section>
   <section class="card" id="wdCard" data-tab="monde" data-o="1">
     <div class="wd-ctl">
-      <label>Région <select id="wdRegion">
-        <option value="global">Mondial</option>
-        <option value="CH">Suisse</option>
-        <option value="FR">France</option>
-        <option value="BE">Belgique</option>
-        <option value="DE">Allemagne</option>
-        <option value="IT">Italie</option>
-        <option value="GB">Royaume-Uni</option>
-        <option value="US">États-Unis</option>
-        <option value="CA">Canada</option>
-        <option value="BR">Brésil</option>
-        <option value="ES">Espagne</option>
-      </select></label>
+      <div class="wd-dd" id="wdRegionDD">
+        <span class="wd-dd-label">Région</span>
+        <button type="button" class="wd-dd-btn" id="wdRegionBtn" aria-haspopup="listbox" aria-expanded="false"><span>Mondial</span></button>
+        <div class="wd-dd-panel" id="wdRegionPanel" role="listbox" tabindex="-1" hidden></div>
+      </div>
       <div class="seg" id="wdSeg" role="group" aria-label="Type de classement"><span class="seg-pill" aria-hidden="true"><i></i></span><button type="button" class="on" data-sub="players">Joueurs</button><button type="button" data-sub="clubs">Clubs</button><button type="button" data-sub="brawlers">Par brawler</button></div>
-      <label id="wdBrawlerWrap" hidden>Brawler <select id="wdBrawler"></select></label>
+      <div class="wd-dd" id="wdBrawlerDD" hidden>
+        <span class="wd-dd-label">Brawler</span>
+        <button type="button" class="wd-dd-btn" id="wdBrawlerBtn" aria-haspopup="listbox" aria-expanded="false"><span>Choisir…</span></button>
+        <div class="wd-dd-panel" id="wdBrawlerPanel" role="listbox" tabindex="-1" hidden></div>
+      </div>
     </div>
     <div id="wdState" class="wd-state" hidden></div>
     <div id="wdList" class="bl"></div>

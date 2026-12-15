@@ -193,10 +193,21 @@
   .cm .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cm .n small { color: var(--muted); margin-left: 4px; }
   .cm.me { background: color-mix(in srgb, var(--y) 16%, transparent); outline: 1px solid color-mix(in srgb, var(--y) 45%, transparent); }
   .pos { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
-  .wd-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  #wdCard { overflow: visible; } /* .card met overflow:hidden, ce qui couperait le menu déroulant en dessous */
+  .wd-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; position: relative; z-index: 2; }
   .wd-ctl .seg { flex: 1 1 220px; max-width: 320px; }
   .wd-state { padding: 10px 0; color: var(--muted); font-size: 13px; }
   .wd-state.err { color: var(--bad); }
+  .wd-dd { position: relative; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .wd-dd-btn { display: flex; align-items: center; gap: 8px; min-width: 150px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .wd-dd-btn:hover, .wd-dd-btn[aria-expanded="true"] { border-color: color-mix(in srgb, var(--acc, var(--y)) 55%, var(--line)); }
+  .wd-dd-btn img { width: 20px; height: 20px; border-radius: 6px; flex: none; }
+  .wd-dd-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wd-dd-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 220px; max-width: 280px; max-height: 320px; overflow-y: auto; background: var(--panel2, var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -14px rgba(0,0,0,.6); }
+  .wd-dd-opt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 10px; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+  .wd-dd-opt img { width: 22px; height: 22px; border-radius: 6px; flex: none; }
+  .wd-dd-opt:hover, .wd-dd-opt.on { background: color-mix(in srgb, var(--y) 18%, transparent); }
+  .wd-dd-search { width: 100%; margin-bottom: 6px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg, #000); color: var(--fg); font: inherit; }
   .cm.med1 .pos, .cm.med2 .pos, .cm.med3 .pos { font-weight: 700; }
   .cm.med1 .pos { color: #FFC93C; } .cm.med2 .pos { color: #C9CEDA; } .cm.med3 .pos { color: #D0884A; }
   .chr { display: flex; flex-direction: column; gap: 12px; }
