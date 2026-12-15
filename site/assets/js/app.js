@@ -1413,7 +1413,7 @@
   // qu'ici n'importe quelle région / n'importe quel brawler doit être consultable — donc un appel à la demande) ----------
   const WD_API = 'https://brawl-lookup.calebzth.workers.dev';
   const wdColor = (c) => typeof c === 'string' && /^0x[0-9a-f]{8}$/i.test(c) ? '#' + c.slice(4) : null; // l'API brute renvoie "0xAARRGGBB", pas déjà converti comme dans data.json
-  let wdSub = 'players', wdReq = 0, wdBrawlerId = null; const wdCache = new Map();
+  let wdSub = 'players', wdReq = 0; const wdCache = new Map();
   const WD_REGIONS = [['global', 'Mondial'], ['CH', 'Suisse'], ['FR', 'France'], ['BE', 'Belgique'], ['DE', 'Allemagne'], ['IT', 'Italie'], ['GB', 'Royaume-Uni'], ['US', 'États-Unis'], ['CA', 'Canada'], ['BR', 'Brésil'], ['ES', 'Espagne']];
   let wdRegionVal = 'global', wdBrawlerVal = '';
 
@@ -1466,7 +1466,6 @@
     const region = wdRegionVal, type = wdSub, brawler = wdBrawlerVal;
     const list = $('wdList'), state = $('wdState');
     if (type === 'brawlers') { wdFillBrawlers(); if (!brawler) { list.replaceChildren(); state.hidden = false; state.className = 'wd-state'; state.textContent = 'Choisis un brawler.'; return; } }
-    wdBrawlerId = type === 'brawlers' ? brawler : null;
     const key = region + ':' + type + ':' + (type === 'brawlers' ? brawler : '');
     const myReq = ++wdReq;
     if (wdCache.has(key)) { wdRender(wdCache.get(key)); return; }
@@ -1499,8 +1498,7 @@
       const r = el('div', 'cm' + (ourTags.has(tag) ? ' me' : '') + med);
       r.append(el('span', 'pos', '#' + x.rank));
       if (wdSub === 'clubs') r.append(x.badgeId ? img(IMG.badge(x.badgeId), null, '') : el('span'));
-      else if (wdSub === 'brawlers') r.append(wdBrawlerId ? img(IMG.brawler(wdBrawlerId), null, '') : el('span')); // le brawler choisi, pas l'icône de profil : plus parlant sur ce classement
-      else r.append(x.icon && x.icon.id ? img(IMG.icon(x.icon.id), null, '') : el('span'));
+      else r.append(x.icon && x.icon.id ? img(IMG.icon(x.icon.id), null, '') : el('span')); // icône de profil du joueur, même pour "par brawler" (le brawler choisi est déjà affiché dans le sélecteur)
       const n = el('div', 'n'); const nb = el('span', null, x.name);
       if (x.nameColor && wdSub !== 'clubs' && !document.body.classList.contains('light')) { const c = wdColor(x.nameColor); if (c && c !== '#ffffff') nb.style.color = c; }
       n.append(nb);
@@ -1600,7 +1598,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v48';
+  const BUILD = 'v49';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

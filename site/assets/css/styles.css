@@ -205,6 +205,7 @@
   .wd-dd-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wd-dd-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 220px; max-width: 280px; max-height: 320px; overflow-y: auto; background: var(--panel2, var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -14px rgba(0,0,0,.6); }
   .wd-dd-opt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 10px; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+  .wd-dd-opt[hidden] { display: none; } /* sinon "display:flex" ci-dessus gagne sur l'attribut hidden et le filtre de recherche ne cache rien visuellement */
   .wd-dd-opt img { width: 22px; height: 22px; border-radius: 6px; flex: none; }
   .wd-dd-opt:hover, .wd-dd-opt.on { background: color-mix(in srgb, var(--y) 18%, transparent); }
   .wd-dd-search { width: 100%; margin-bottom: 6px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg, #000); color: var(--fg); font: inherit; }
