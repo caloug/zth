@@ -531,3 +531,40 @@
   .pane #wkCard, .pane .card:has(.chart) { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
   body.light .pane #wkCard, body.light .pane .card:has(.chart) { box-shadow: none; }
 
+  /* ---- Brawler Kings (classement par brawler, Suisse) ---- */
+  #kgCard { overflow: visible; }
+  .kg-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .kg-ctl .gd-in { flex: 1 1 200px; margin-bottom: 0; }
+  .kg-chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .kg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; margin-top: 12px; }
+  .kg-card { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 12px 8px; border-radius: var(--r); background: var(--grid); border: 1px solid var(--line); font: inherit; color: inherit; cursor: pointer; }
+  .kg-card .kg-port { width: 56px; height: 56px; object-fit: contain; }
+  .kg-card .kg-name { font-family: "Lilita One", system-ui, sans-serif; font-weight: 400; font-size: 14px; }
+  .kg-card .kg-empty { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .kg-p1 { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 2px; }
+  .kg-p1-rank { font-size: 12px; font-weight: 700; color: var(--y); flex: none; }
+  .kg-p1-who { min-width: 0; text-align: left; flex: 1; }
+  .kg-p1-who b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kg-p1-who .kg-meta { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kg-p1-v { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; flex: none; }
+  @media (hover: hover) { .kg-card:hover { border-color: var(--y); } }
+
+  .kg-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .kg-modal-bg { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .kg-modal-card { position: relative; max-width: 420px; width: 100%; max-height: 82vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+  .kg-m-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .kg-m-head img { width: 44px; height: 44px; object-fit: contain; }
+  .kg-m-head h3 { margin: 0; font-family: "Lilita One", system-ui, sans-serif; font-weight: 400; }
+  .kg-podium { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 8px; margin-bottom: 14px; }
+  .kg-pod-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 12px 12px 0 0; padding: 10px 6px; background: var(--grid); }
+  .kg-pod-slot img { width: 32px; height: 32px; border-radius: 8px; }
+  .kg-pod-rank { font-size: 12px; font-weight: 700; }
+  .kg-pod-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .kg-pod-v { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kg-pod-1 { padding-top: 18px; order: 2; } .kg-pod-1 .kg-pod-rank { color: #FFC93C; }
+  .kg-pod-2 { order: 1; } .kg-pod-2 .kg-pod-rank { color: #C9CEDA; }
+  .kg-pod-3 { order: 3; } .kg-pod-3 .kg-pod-rank { color: #D0884A; }
+  .kg-rest-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-top: 1px solid var(--line); }
+  .kg-rest-row .pos { color: var(--muted); } .kg-rest-row .val { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kg-rest-row .n { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+

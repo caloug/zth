@@ -1515,6 +1515,107 @@
     if (wasOn) wdLoad(); // l'URL pointait déjà sur #monde au chargement de la page
   })();
 
+  // ---------- Brawler Kings : le #1 suisse (top 10 réel) pour chaque brawler du jeu, un par un ----------
+  const KG_API = 'https://brawl-lookup.calebzth.workers.dev';
+  const KG_PAGE = 20;
+  const kgData = new Map(); // id -> {id, name, empty, top:[{tag,name,trophies,rank,club,icon}]}
+  let kgSortMode = 'az', kgOnlyRanked = false, kgLoaded = false, kgLoading = false, kgUpdatedAt = null;
+
+  async function kgFetchPage(offset) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+    const res = await fetch(`${KG_API}/kings?region=CH&offset=${offset}&limit=${KG_PAGE}`, { signal: ctl.signal }).finally(() => clearTimeout(t));
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j || j.error) throw new Error((j && j.error) || `HTTP ${res.status}`);
+    return j;
+  }
+  async function kgLoad() {
+    if (kgLoading || kgLoaded) return;
+    kgLoading = true;
+    const state = $('kgState');
+    state.hidden = false; state.className = 'wd-state'; state.textContent = 'Chargement des classements par brawler (peut prendre quelques secondes)…';
+    try {
+      const first = await kgFetchPage(0);
+      kgUpdatedAt = first.updatedAt;
+      first.brawlers.forEach((b) => kgData.set(b.id, b));
+      const offsets = []; for (let off = KG_PAGE; off < first.total; off += KG_PAGE) offsets.push(off);
+      await Promise.all(offsets.map(async (off) => { const p = await kgFetchPage(off); p.brawlers.forEach((b) => kgData.set(b.id, b)); }));
+      kgLoaded = true;
+      state.hidden = true;
+      kgRender();
+    } catch (e) {
+      state.className = 'wd-state err'; state.textContent = 'Le classement par brawler n\'a pas pu être chargé (connexion ou Worker indisponible).';
+    } finally { kgLoading = false; }
+  }
+  function kgFilterSort() {
+    let list = [...kgData.values()];
+    const q = ($('kgSearch').value || '').trim().toLowerCase();
+    if (q) list = list.filter((b) => b.name.toLowerCase().includes(q));
+    if (kgOnlyRanked) list = list.filter((b) => !b.empty && b.top.length);
+    if (kgSortMode === 'trophies') list.sort((a, z) => (z.top[0] ? z.top[0].trophies : -1) - (a.top[0] ? a.top[0].trophies : -1));
+    else list.sort((a, z) => a.name.localeCompare(z.name));
+    return list;
+  }
+  function kgRender() {
+    const grid = $('kgGrid'), note = $('kgNote');
+    if (kgUpdatedAt) note.textContent = 'Classement officiel Brawl Stars par brawler (Suisse), top 10 — mis à jour ' + new Date(kgUpdatedAt).toLocaleString('fr-CH') + '.';
+    const list = kgFilterSort();
+    grid.replaceChildren();
+    if (!list.length) { grid.append(el('p', 'note', kgData.size ? 'Aucun brawler ne correspond à ce filtre.' : '')); return; }
+    list.forEach((b) => {
+      const c = el('button', 'kg-card'); c.type = 'button';
+      c.append(img(IMG.brawler(b.id), 'kg-port', b.name), el('div', 'kg-name', b.name));
+      const p1 = b.top && b.top[0];
+      if (!p1) {
+        c.append(el('div', 'kg-empty', 'Pas de classement CH'));
+      } else {
+        const who = el('div', 'kg-p1-who');
+        who.append(el('b', null, p1.name));
+        const meta = el('small', 'kg-meta'); meta.textContent = '#' + p1.tag + (p1.club ? ' · ' + p1.club : '');
+        who.append(meta);
+        const row = el('div', 'kg-p1');
+        row.append(el('span', 'kg-p1-rank', '#1'), who, el('span', 'kg-p1-v', F(p1.trophies)));
+        c.append(row);
+      }
+      c.onclick = () => kgOpenDetail(b);
+      grid.append(c);
+    });
+  }
+  function kgOpenDetail(b) {
+    const card = $('kgModalCard'); card.replaceChildren();
+    const x = el('button', 'x'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer'); x.onclick = kgCloseDetail;
+    const head = el('div', 'kg-m-head'); head.append(img(IMG.brawler(b.id), null, b.name), el('h3', null, b.name));
+    card.append(x, head);
+    const top = (b.top || []);
+    if (!top.length) { card.append(el('p', 'note', 'Aucun joueur suisse classé avec ce brawler pour l\'instant.')); }
+    else {
+      const podium = el('div', 'kg-podium');
+      [1, 0, 2].forEach((i) => {
+        const p = top[i]; if (!p) return;
+        const slot = el('div', 'kg-pod-slot kg-pod-' + (i + 1));
+        slot.append(el('div', 'kg-pod-rank', '#' + p.rank), p.icon ? img(IMG.icon(p.icon), null, p.name) : el('span'), el('div', 'kg-pod-name', p.name), el('div', 'kg-pod-v', F(p.trophies)));
+        podium.append(slot);
+      });
+      card.append(podium);
+      if (top.length > 3) {
+        const rest = el('div', 'kg-rest');
+        top.slice(3).forEach((p) => rest.append((() => { const r = el('div', 'kg-rest-row'); r.append(el('span', 'pos', '#' + p.rank), el('span', 'n', p.name + (p.club ? ' · ' + p.club : '')), el('span', 'val', F(p.trophies))); return r; })()));
+        card.append(rest);
+      }
+    }
+    $('kgModal').hidden = false;
+  }
+  function kgCloseDetail() { $('kgModal').hidden = true; }
+  (function kgInit() {
+    const pane = document.querySelector('.pane[data-pane="kings"]'); if (!pane) return;
+    $('kgModalBg').onclick = kgCloseDetail;
+    $('kgSearch').addEventListener('input', kgRender);
+    $('kgOnlyRanked').addEventListener('change', (e) => { kgOnlyRanked = e.target.checked; kgRender(); });
+    document.querySelectorAll('#kgSort button').forEach((b) => { b.onclick = () => { kgSortMode = b.dataset.sort; document.querySelectorAll('#kgSort button').forEach((x) => x.classList.toggle('on', x === b)); $('kgSort').style.setProperty('--i', ['az', 'trophies'].indexOf(kgSortMode)); kgRender(); }; });
+    let wasOn = pane.classList.contains('on');
+    new MutationObserver(() => { const on = pane.classList.contains('on'); if (on && !wasOn) kgLoad(); wasOn = on; }).observe(pane, { attributes: true, attributeFilter: ['class'] });
+    if (wasOn) kgLoad();
+  })();
+
   // ---------- tabs: move each tagged section into its pane, then switch panes ----------
   (function introCard() { const c = $('introCard'); if (!c) return; let seenIt = false; try { seenIt = localStorage.getItem('cf-intro2') === '1'; } catch (_) {} c.hidden = seenIt; $('introX').onclick = () => { c.hidden = true; try { localStorage.setItem('cf-intro2', '1'); } catch (_) {} }; })();
   (function guides() {
@@ -1523,7 +1624,7 @@
     G.forEach(([n, slug]) => { const a = document.createElement('a'); a.href = 'https://powerleagueprodigy.com/' + slug; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n; a.dataset.n = n.toLowerCase(); grid.appendChild(a); });
     inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); grid.querySelectorAll('a').forEach((a) => { a.style.display = !q || a.dataset.n.includes(q) ? '' : 'none'; }); });
   })();
-  const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde'];
+  const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings'];
   window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.ribbons(document.getElementById('heroFx')); ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
   (function layoutTabs() {
     TAB_LIST.forEach((t) => {
@@ -1598,7 +1699,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v49';
+  const BUILD = 'v50';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });
