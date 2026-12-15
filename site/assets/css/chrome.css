@@ -58,9 +58,10 @@ body.light .menu { background: linear-gradient(180deg, #fff, rgba(255,255,255,.8
 .dock::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
   background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.03) 42%, rgba(123,92,255,.3)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 body.light .dock::before { background: linear-gradient(180deg, #fff, rgba(255,255,255,.2) 45%, rgba(123,92,255,.25)); }
-.dock-track { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); }
-/* la pastille ne mesure rien : sa position vient de --i (index de l'onglet), donc aucun décalage possible */
-.dock-pill { position: absolute; top: 0; bottom: 0; left: 0; width: 20%; transform: translateX(calc(var(--i, 0) * 100%)); pointer-events: none; z-index: 0; }
+.dock-track { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); }
+/* la pastille ne mesure rien : sa position vient de --i (index de l'onglet), donc aucun décalage possible.
+   Le nombre de colonnes ici doit matcher le nombre d'onglets (TAB_LIST dans app.js) et cette largeur. */
+.dock-pill { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% / 6); transform: translateX(calc(var(--i, 0) * 100%)); pointer-events: none; z-index: 0; }
 .dock-pill i { position: absolute; inset: 0 2px; border-radius: 24px; background: linear-gradient(135deg, var(--pill-a), var(--pill-b)); border: 1px solid rgba(255,255,255,.22);
   box-shadow: 0 10px 26px -8px rgba(123, 92, 255, .85), inset 0 1px 0 rgba(255,255,255,.32); }
 .dock-btn { position: relative; z-index: 1; appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 56px; padding: 6px 2px 5px; border: 0; border-radius: 24px; background: transparent; color: var(--dock-txt);
