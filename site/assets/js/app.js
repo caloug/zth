@@ -4,11 +4,23 @@
 // Plan du fichier : helpers tout en haut (TIERS/emblemSvg = l'emblème ranked en SVG, IMG = les URLs Brawlify),
 // puis les graphiques SVG faits main (lineChart/barChart/donutChart), le système d'animation `M`, et enfin
 // drawGraphs() + render() qui remplissent la page à chaque chargement de données (voir loadData plus bas).
+// HOW TO READ THIS FILE (search for the "=====" titles):
+//   1. small helpers      2. charts            3. parts of the pages
+//   4. animations (M)     5. graphs            6. player choice, theme
+//   7. render()           8. loading the data  9. share card and report
+//   10. battle analysis   11. Monde and Rois   12. tabs and start-up
+// Flow: load() downloads data.json, stores it in "data", then render() redraws
+// everything for the selected player "sel".
+// (The French header above says "loadData"; the function is really load().)
+//
+// ===== 1. SMALL HELPERS =====
 (() => {
+  // $('x') = the element with id="x". F() formats a number. el() creates an element.
   const $ = (id) => document.getElementById(id);
   const F = (v) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('fr-CH').replace(/[’']/g, ' ');
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   // Noms FR des modes de jeu (l'API renvoie des clés anglaises type "gemGrab") + couleurs pour les graphiques/combats.
+  // French names and colours of the game modes.
   const MODES = { gemGrab: 'Razzia de gemmes', brawlBall: 'Brawlball', brawlBall5V5: 'Brawlball 5c5', heist: 'Braquage', bounty: 'Prime', knockout: 'Hors-jeu',
     knockout5V5: 'Hors-jeu 5c5', hotZone: 'Zone réservée', soloShowdown: 'Survivant solo', duoShowdown: 'Survivant duo', trioShowdown: 'Survivant trio',
     wipeout: 'Élimination', wipeout5V5: 'Élimination 5c5', duels: 'Duels', basketBrawl: 'Basket Brawl', volleyBrawl: 'Volley Brawl', payload: 'Convoi',
@@ -20,6 +32,7 @@
   const mode = (m) => MODES[m] || m.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 
   // Ranked: rank number 1-22 → tier + division (1 = Bronze I … 19 = Maître I, 22 = Pro)
+  // For each rank: name, background, two colours and the outline of its badge (SVG path).
   const TIERS = [
     ['Bronze', 'linear-gradient(135deg,#7A3610,#D07A34)', '#A64A16', '#F7A452', 'M8 6 L40 6 L40 24 Q40 38 24 45 Q8 38 8 24 Z'],
     ['Argent', 'linear-gradient(135deg,#2C4A82,#7E9FD6)', '#3F64A8', '#B4CDF4', 'M8 6 L40 6 L40 24 Q40 38 24 45 Q8 38 8 24 Z'],
@@ -30,6 +43,7 @@
     ['Maître', 'linear-gradient(135deg,#0A4D1C,#3FAE2A)', '#0B6B25', '#8CF25E', 'M24 4 L30 12 L40 8 L38 20 L44 28 L34 32 L32 44 L24 38 L16 44 L14 32 L4 28 L10 20 L8 8 L18 12 Z'],
     ['Pro', 'linear-gradient(135deg,#2E3036,#8D929C)', '#5C606B', '#F4F4F4', 'M24 3 L44 14 L44 34 L24 45 L4 34 L4 14 Z'],
   ];
+  // Rank number (1 to 22) to name and division.
   const rankTier = (n) => {
     const nn = Number.isFinite(+n) ? +n : 1;
     const i = Math.min(7, Math.max(0, Math.floor((nn - 1) / 3)));
@@ -58,6 +72,7 @@
 
   // ---------- game images (Brawlify CDN, official Supercell art under the Fan Content Policy) ----------
   const CDN = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/cdn' : 'https://cdn.brawlify.com';
+  // Address of each game picture on the Brawlify image server.
   const IMG = {
     brawler: (id) => `${CDN}/brawlers/borderless/${id}.png`,
     icon: (id) => `${CDN}/profile-icons/regular/${id}.png`,
@@ -80,9 +95,11 @@
   // Brawl Stars' API has no real "online" flag, so the most recent battle is used as "last seen".
   const seen = (s) => { if (!s) return { cls: 'off', label: 'Pas de partie récente' }; const m = Math.floor((Date.now() - battleDate(s)) / 6e4); const cls = m < 30 ? 'on' : m < 1440 ? 'idle' : 'off'; return { cls, label: 'Dernier combat ' + (m < 3 ? 'à l\'instant' : ago(s)) }; };
   const TYPES = { soloRanked: ['Classé', 'rk2'], teamRanked: ['Classé', 'rk2'], ranked: ['Trophées', ''], friendly: ['Amical', ''], challenge: ['Défi', ''], tournament: ['Tournoi', ''], championshipChallenge: ['Championnat', 'rk2'] };
+  // The current choices of the user (filters, sorting, "show all").
   let batFilter = 'all', batAll = false, bgSort = 'tr', bgAll = false, mpSort = 'n', mpScope = 'me', mpAll = false, wrView = 'week';
   const DDay = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', weekday: 'long', day: 'numeric', month: 'long' });
 
+  // "data" = data.json, "hist" = history.json. Everything on screen comes from them.
   let data = null;
   let hist = null;      // history.json ({points:[{t, p:{tag:{tr, elo}}}]}), may stay null
   let range = '7j';     // range for the "dans le temps" charts
@@ -105,6 +122,8 @@
   const PHEX = (i) => ['#FFC93C', '#FF3D7F', '#6C3BFF'][i] || PAL[i % PAL.length];
 
   // Nice round tick values between lo and hi
+  // ===== 2. CHARTS (drawn by hand in SVG, no library) =====
+  // Picks round numbers for the axis.
   const niceTicks = (lo, hi, n = 4) => {
     const span = hi - lo || 1; const raw = span / n; const mag = Math.pow(10, Math.floor(Math.log10(raw)));
     const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw) || raw;
@@ -112,6 +131,7 @@
   };
 
   // Tooltip that follows pointer/touch; `pick(xPx)` returns {x, lines:[[color, text]...], marks:[[y, color]...]} or null
+  // The little bubble that follows your mouse or finger on a chart.
   const attachTip = (box, svg, W, H, pick) => {
     const tip = el('div', 'tip'); tip.hidden = true; box.append(tip);
     const vline = sv('line', { y1: 8, y2: H - 22, 'stroke-width': 1 }, { stroke: 'var(--muted)', opacity: 0, strokeDasharray: '3 3' });
@@ -133,6 +153,7 @@
 
   // Line chart. series: [{name, color, pts:[[x, y|null], ...]}]; opts: {time, height, fmtX(x), tipTitle(x), tipVal(v)}
   // Un graphique n'est reconstruit que si sa largeur, son thème ou ses données ont changé ; caché, il est laissé tel quel.
+  // Avoids redrawing a chart when nothing changed.
   function memoChart(fn) {
     return function (box, a, ...rest) {
       if (!box.clientWidth) return;
@@ -141,6 +162,7 @@
     };
   }
   const lineChart = memoChart(lineChartRaw), barChart = memoChart(barChartRaw), signedBars = memoChart(signedBarsRaw);
+  // X() and Y() convert a value into a position on the drawing.
   function lineChartRaw(box, series, opts = {}) {
     box.replaceChildren();
     const W = Math.max(280, Math.round(box.clientWidth || 340)), H = opts.height || 220, L = 54, R = 10, T = 10, B = 24;
@@ -175,6 +197,7 @@
   }
 
   // Vertical bar chart. items: [{label, value, color, tip}]
+  // Vertical bars.
   function barChartRaw(box, items, opts = {}) {
     box.replaceChildren();
     const W = Math.max(280, Math.round(box.clientWidth || 340)), H = opts.height || 190, L = 30, R = 6, T = 16, B = 34;
@@ -196,6 +219,7 @@
   }
 
   // Donut. items: [{label, value, color}]
+  // The ring chart: each slice is a circle with only part of its outline drawn.
   function donutChart(box, legend, items) {
     box.replaceChildren(); legend.replaceChildren();
     const tot = items.reduce((s, i) => s + i.value, 0); if (!tot) return empty(box, 'Pas encore de combats.');
@@ -215,6 +239,8 @@
   // ---------- battles, events, club, Swiss ranks, brawler grid ----------
   // Une ligne de la liste "Derniers combats" : icône de mode + brawler joué, résultat (ou le rang au Survivant),
   // et le gain/perte de trophées s'il y en a. Le combat entier est aussi stocké dans data-b pour la modale de détail.
+  // ===== 3. PARTS OF THE PAGES =====
+  // One battle in a list.
   function battleRowEl(b) {
     const sd = /Showdown/i.test(b.mode || '');
     const res = b.result === 'win' ? 'win' : b.result === 'loss' ? 'loss' : '';
@@ -231,6 +257,7 @@
     return row;
   }
   // Une ligne "winrate par map" : barre de progression colorée selon le taux (vert ≥ 55 %, rouge < 45 %, jaune entre les deux).
+  // One map with its win-rate bar.
   function mapRowEl(m) {
     const r = el('div', 'mp'); const ic = el('div', 'mp-i'); if (m.mapId) ic.append(img(IMG.map(m.mapId), 'mm', m.map)); if (m.modeId != null) ic.append(img(IMG.mode(m.modeId), 'mo', ''));
     const n = el('div', 'mp-n'); n.append(el('b', null, m.map || '—'), el('small', null, mode(m.mode || 'unknown') + ' · ' + m.n + ' combat' + (m.n > 1 ? 's' : '')));
@@ -242,6 +269,7 @@
   const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   // Mini calendrier du mois en cours, une pastille verte/rouge par jour selon le winrate de ce jour-là
   // (type = 'ladder' pour les trophées normaux ou 'ranked' pour le classé — deux calendriers séparés dans l'UI).
+  // Monthly calendar.
   function renderCal(boxId, p, type) {
     const box = $(boxId); if (!box) return; box.replaceChildren();
     const map = new Map((p.wrLog && p.wrLog.day || []).map((d) => [d.k, d]));
@@ -262,6 +290,7 @@
   }
   // Remplit les sous-onglets "Trophées" et "Classé" de la page Combats : calendrier, derniers combats et maps,
   // une fois pour chaque type (ladder/ranked), sur le joueur sélectionné.
+  // The Trophées / Classé sub-tabs.
   function renderTypeTabs(p) {
     renderCal('calLad', p, 'ladder'); renderCal('calRk', p, 'ranked');
     const listFor = (type) => [...((p.recent && p.recent.list) || [])].reverse().filter((b) => type === 'ranked' ? (b.type === 'soloRanked' || b.type === 'teamRanked') : b.type === 'ranked');
@@ -270,6 +299,7 @@
     const fillMaps = (boxId, arr) => { const ml = $(boxId); if (!ml) return; ml.replaceChildren(); const maps = (arr || []).filter((m) => m.wr != null).slice(0, 15); if (!maps.length) ml.append(el('div', 'empty', 'Pas encore assez de combats par map (3 minimum avec un même brawler).')); maps.forEach((m) => ml.append(mapRowEl(m))); };
     fillMaps('mpLad', p.mapsLadder); fillMaps('mpRk', p.mapsRanked);
   }
+  // Fills: weekly summary, maps, records, battles, events, Swiss ranks, club, brawlers.
   function renderExtras(p, ps) {
     // ---- weekly summary (whole team, last 7 days) ----
     const wks = ps.filter((x) => x.week);
@@ -440,6 +470,8 @@
   // =====================================================================
   //  ZTH motion system — every animation has one trigger and is gated by M.calm()
   // =====================================================================
+  // ===== 4. ANIMATIONS, MESSAGES AND POP-UPS (object "M") =====
+  // Everything checks calm() first: no animation if the user or device asks for none.
   const M = (() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
     const off = () => { try { return localStorage.getItem('cf-motion') === 'off'; } catch (_) { return false; } };
@@ -605,6 +637,8 @@
     return o;
   })();
   function drawGraphs() { drawGraphsRaw(); try { M.charts(); } catch (_) {} }
+  // ===== 5. GRAPHS =====
+  // Draws each chart from "hist" (over time) and from the selected player.
   function drawGraphsRaw() {
     if (!data) return;
     const ps = data.players; const p = player(); const pi = ps.indexOf(p);
@@ -704,6 +738,8 @@
     const wrTypeChart = (boxId, wk, lk, col, nm) => { const box = $(boxId); if (!box) return; const pts = ((p.wrLog && p.wrLog[wrView]) || []).map((b) => { const w = b[wk], l = b[lk]; return [new Date(b.k).getTime(), w + l ? Math.round(w / (w + l) * 100) : null]; }); if (!pts.some((q) => q[1] != null)) { empty(box, 'Pas encore assez de combats enregistrés.'); return; } const fxx = wrView === 'month' ? (xx) => new Intl.DateTimeFormat('fr-CH', { month: 'short' }).format(new Date(xx)) : (xx) => new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short' }).format(new Date(xx)); lineChart(box, [{ name: nm, color: col, pts }], { label: nm, fmtX: fxx, tipTitle: (xx) => new Date(xx).toLocaleDateString('fr-CH'), tipVal: (v) => v + ' %' }); };
     wrTypeChart('gWRlad', 'lw', 'll', 'var(--y)', 'Trophées'); wrTypeChart('gWRrk', 'rw', 'rl', 'var(--pink)', 'Classé');
   }
+  // ===== 6. CHOSEN PLAYER, HOME SCREEN, THEME =====
+  // The player comes from the address (?p=TAG), else from the last visit.
   const normTag = (t) => (t || '').replace(/^#/, '').toUpperCase();
   let sel = null, cameFromUrl = false;
   try { sel = normTag(new URLSearchParams(location.search).get('p')); cameFromUrl = !!sel; } catch (_) {}
@@ -731,6 +767,7 @@
     if (en || e.target.id === 'homeEnter') { enterApp(); setTab(en ? en.dataset.homeEnter : 'overview', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   });
   // Change the selected player everywhere: state, saved choice, and the address bar (so the link is shareable).
+  // Changing player: save it, put it in the address, redraw.
   let swapT; const setSel = (tag) => { const prevSel = sel; sel = tag; try { localStorage.setItem('cf-player', tag); } catch (_) {}
     try { const u = new URL(location.href); u.searchParams.set('p', tag); history.replaceState(null, '', u); } catch (_) {}
     const order = (data && data.players || []).map((x) => x.tag), dir = Math.sign(order.indexOf(tag) - order.indexOf(prevSel)) || 1;
@@ -745,6 +782,7 @@
   $('theme').onclick = () => { light = !light; setTheme(light); iconTheme.refresh(); if (data) drawGraphs(); try { localStorage.setItem('cf-theme', light ? 'light' : 'dark'); } catch (_) {} };
 
   // ---------- helpers ----------
+  // One horizontal bar: label, bar, value.
   const barRow = (label, value, max, color, valText, icon) => {
     const r = el('div', 'row');
     const l = el('span', 'row-l'); const d = icon ? img(icon, null, '') : el('span', 'dot'); if (!icon) d.style.background = color; l.append(d, el('span', null, label));
@@ -758,6 +796,8 @@
 
   // ---------- thème qui suit l'icône de profil du joueur affiché ----------
   // On lit les couleurs de l'icône (image séparée en CORS, l'avatar visible n'est pas touché). Si l'icône est illisible : rouge par défaut.
+  // Colours the page from the player's profile picture: read its pixels,
+  // find the most common strong colour, build the palette from it.
   const iconTheme = (() => {
     const cache = new Map(); let curIcon = null;
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -796,6 +836,8 @@
   })();
 
   // ---------- render ----------
+  // ===== 7. RENDER: redraws the whole page from "data" =====
+  // Each block below starts with a comment naming the part it fills.
   function render() { try {
     const ps = data.players; const p = player(); sel = p.tag;
     if (typeof wdFillBrawlers === 'function') wdFillBrawlers();
@@ -1079,6 +1121,7 @@
   }
 
   // ---------- "updated X min ago" ----------
+  // The "updated X min ago" text and its green / orange / red dot.
   function tick() {
     if (!data) return;
     const mins = Math.max(0, Math.round((Date.now() - new Date(data.updatedAt)) / 60000));
@@ -1088,7 +1131,10 @@
   }
 
   // ---------- load + auto-refresh every minute (data changes every ~5 min) ----------
+  // ===== 8. LOADING THE DATA =====
+  // Redraw charts when the window width changes.
   let rz; let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => data && drawGraphs(), 150); });
+  // Never display a broken file: check its shape first.
   const validPlayer = (p) => p && typeof p.tag === 'string' && typeof p.name === 'string' && typeof p.trophies === 'number' && Array.isArray(p.brawlers) && p.progress && p.recent && Array.isArray(p.recent.list) && Array.isArray(p.recent.modes);
   const validData = (d) => d && typeof d === 'object' && Number.isFinite(Date.parse(d.updatedAt)) && Array.isArray(d.players) && d.players.length > 0 && d.players.every(validPlayer);
   const fetchJson = async (name, ms) => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 15000); try { return await fetch(name + '?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal }); } finally { clearTimeout(t); } };
@@ -1108,6 +1154,7 @@
     loadP = doLoad().finally(() => { loadP = null; if (rb) rb.disabled = false; });
     return loadP;
   }
+  // Download data.json, check it, redraw only if it is newer than what is shown.
   async function doLoad() {
     loadHistory();
     try {
@@ -1132,6 +1179,7 @@
       $('loadErr').hidden = false; return false;
     }
   }
+  // The "Partager" button.
   $('share').onclick = async () => {
     const p = data && player(); if (!p) return;
     let url; try { const u = new URL(location.href); u.searchParams.set('p', p.tag); url = u.href; } catch (_) { url = location.href; }
@@ -1141,6 +1189,8 @@
     try { await navigator.clipboard.writeText(url); done(true); } catch (_) { done(false); }
   };
   // ---------- shareable stat card (canvas → image) ----------
+  // ===== 9. SHARE CARD AND TEXT REPORT =====
+  // Drawing helpers for the card (rr = rounded rectangle).
   function drawStar(x, cx, cy, R, r, fill, stroke, w) {
     x.beginPath(); for (let i = 0; i < 10; i++) { const rad = i % 2 === 0 ? R : r, a = i * Math.PI / 5; const px = cx + rad * Math.sin(a), py = cy - rad * Math.cos(a); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath();
     x.fillStyle = fill; x.fill(); if (stroke) { x.lineWidth = w; x.strokeStyle = stroke; x.stroke(); }
@@ -1148,6 +1198,7 @@
   function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
   function fitText(x, txt, fx, fy, maxW, size, font) { let sz = size; do { x.font = '800 ' + sz + 'px ' + font; if (x.measureText(txt).width <= maxW) break; sz -= 2; } while (sz > 20); x.fillText(txt, fx, fy); }
   // Carte partageable « rouge noir » : 1080×1350 (ou 2160×2700 en HD), même univers que le site.
+  // Draws the picture pixel by pixel on a canvas: coordinates are in a 1080x1350 space.
   async function buildCard(p, scale) {
     scale = scale || 1;
     try { await Promise.all([document.fonts.load('800 60px Manrope'), document.fonts.load('700 60px Manrope'), document.fonts.load('600 28px Inter'), document.fonts.load('400 24px Inter')]); await document.fonts.ready; } catch (_) {}
@@ -1215,6 +1266,7 @@
     x.save(); x.translate(W - 112, by + 75); x.rotate(Math.PI / 4); x.fillStyle = ON; x.fillRect(-20, -20, 40, 40); x.fillStyle = C.red; x.fillRect(-9, -9, 18, 18); x.restore();
     return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error('toBlob')), 'image/png'));
   }
+  // Shows the card with share and download buttons.
   async function shareCard() {
     const p = data && player(); if (!p) return; const cardBtn = $('card'), btn = cardBtn.querySelector('.mi-t'), old = btn.textContent; M.ret = document.activeElement; btn.textContent = 'Création…'; cardBtn.disabled = true;
     try {
@@ -1237,6 +1289,7 @@
   };
 
   // ---------- rapport automatique: texte prêt à copier (Instagram, Discord, WhatsApp) ----------
+  // Settings of the report: number of battles, mode, long or short.
   const REP = { n: 21, kind: 'rk', short: false, tag: null };
   let repArch = null;
   const repBrawler = (s) => String(s || '?').toLowerCase().replace(/(^|[\s.\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
@@ -1257,6 +1310,7 @@
     list.sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : 0);
     return list.slice(0, REP.n).reverse(); // du plus ancien au plus récent
   }
+  // Counts wins, losses, streaks, and results per mode, map and brawler.
   function repStats(list) {
     const s = { n: list.length, w: 0, l: 0, maxL: 0, maxW: 0, cur: 0, by: { m: {}, mp: {}, b: {} } };
     let rl = 0, rw = 0;
@@ -1279,6 +1333,7 @@
     const hm = (d) => { const z = zp(d); return z.h + 'h' + p2(z.mi); }, day = (d) => d.toLocaleDateString('fr-CH', { timeZone: ZTZ, day: 'numeric', month: 'short' });
     return zDay(a) === zDay(b) ? day(a) + ', ' + hm(a) + ' → ' + hm(b) : day(a) + ' → ' + day(b);
   }
+  // Writes the French text ready to paste.
   function repText(p, list, short) {
     const s = repStats(list), name = String(p.name || '').replace(/^[^|]*\|/, '').trim() || p.name, NAME = name.toUpperCase();
     if (!s.n) return 'Aucun combat ' + (REP.kind === 'rk' ? 'classé' : 'en trophées') + ' enregistré pour ' + name + '.';
@@ -1319,6 +1374,7 @@
     const v = s.wr == null ? '' : s.wr >= 65 ? name + ' est en feu 🔥' : s.wr >= 50 ? 'Séance solide ✅' : s.wr >= 35 ? 'Séance compliquée, ça peut mieux faire 😅' : good.length ? repBrawler(good[0].k) + ' est le seul à avoir bossé 🐐' : 'Séance à oublier 💀';
     o.push('', '🏆 Verdict : ' + v, '', 'Source : le site ZTH Stats 📈'); return o.join('\n');
   }
+  // The report window.
   async function openReport() {
     if (!data || !data.players || !data.players.length) return;
     M.ret = document.activeElement; if (!REP.tag || !data.players.some((x) => x.tag === REP.tag)) REP.tag = sel || data.players[0].tag;
@@ -1345,9 +1401,12 @@
   const repBtn = $('repBtn'); if (repBtn) repBtn.onclick = openReport;
 
   // ---------- analyse automatique + détail d'un combat ----------
+  // ===== 10. AUTOMATIC ANALYSIS AND BATTLE DETAILS =====
+  // A "session" = battles with less than 30 minutes between them.
   const insMine = (arch, tag) => arch.filter((b) => b.g === tag && b.ty !== 'friendly' && b.ty !== 'challenge' && (b.r === 'win' || b.r === 'loss')).sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
   const insSessions = (list) => { const out = []; let cur = []; list.forEach((b, i) => { if (i && battleDate(b.t) - battleDate(list[i - 1].t) > 30 * 6e4) { out.push(cur); cur = []; } cur.push(b); }); if (cur.length) out.push(cur); return out; };
   const insRate = (l) => l.length ? Math.round(100 * l.filter((x) => x.r === 'win').length / l.length) : null;
+  // Simple rules that produce sentences: form, fatigue, best brawler, best time...
   function insights(list, name) {
     const out = [];
     if (list.length < 15) return out;
@@ -1394,6 +1453,7 @@
     }
     box.textContent = ''; if (!out.length) { box.hidden = true; return; } out.forEach((t) => box.append(el('p', null, t)));
   }
+  // The window shown when you tap a battle.
   function openBattle(b) {
     const win = b.result === 'win', loss = b.result === 'loss', sd = /Showdown/i.test(b.mode || ''), wrap = el('div', 'bd ' + (win ? 'win' : loss ? 'loss' : ''));
     const head = el('div', 'bd-head'); if (b.brawlerId) head.append(img(IMG.brawler(b.brawlerId), 'bd-img', b.brawler || ''));
@@ -1411,6 +1471,9 @@
   // ---------- onglet Monde : classement officiel Brawl Stars, interrogé en direct via le Worker brawl-lookup
   // (ce n'est pas dans data.json : contrairement au reste du site, ça ne porte que sur 3 joueurs fixes, alors
   // qu'ici n'importe quelle région / n'importe quel brawler doit être consultable — donc un appel à la demande) ----------
+  // ===== 11. "MONDE" AND "ROIS" TABS (live data) =====
+  // These tabs call a separate Cloudflare Worker, brawl-lookup. Its code is not on
+  // the main branch of this repository: it is on the branch "brawl-lookup".
   const WD_API = 'https://brawl-lookup.calebzth.workers.dev';
   const wdColor = (c) => typeof c === 'string' && /^0x[0-9a-f]{8}$/i.test(c) ? '#' + c.slice(4) : null; // l'API brute renvoie "0xAARRGGBB", pas déjà converti comme dans data.json
   let wdSub = 'players', wdReq = 0; const wdCache = new Map();
@@ -1516,6 +1579,7 @@
   })();
 
   // ---------- Brawler Kings : le #1 suisse (top 10 réel) pour chaque brawler du jeu, un par un ----------
+  // Best Swiss player for every brawler, loaded 20 brawlers at a time.
   const KG_API = 'https://brawl-lookup.calebzth.workers.dev';
   const KG_PAGE = 20;
   const kgData = new Map(); // id -> {id, name, empty, top:[{tag,name,trophies,rank,club,icon}]}
@@ -1617,13 +1681,17 @@
   })();
 
   // ---------- tabs: move each tagged section into its pane, then switch panes ----------
+  // ===== 12. TABS AND START-UP =====
+  // Welcome card, hidden forever once closed.
   (function introCard() { const c = $('introCard'); if (!c) return; let seenIt = false; try { seenIt = localStorage.getItem('cf-intro2') === '1'; } catch (_) {} c.hidden = seenIt; $('introX').onclick = () => { c.hidden = true; try { localStorage.setItem('cf-intro2', '1'); } catch (_) {} }; })();
+  // Links to the brawler guides: [name shown, address part].
   (function guides() {
     const G = [["8-Bit","8bit"],["Alli","alli"],["Amber","amber"],["Angelo","angelo"],["Ash","ash"],["Barley","barley"],["Bea","bea"],["Belle","belle"],["Berry","berry"],["Bibi","bibi"],["Bo","bo"],["Bolt","bolt"],["Bonnie","bonnie"],["Brock","brock"],["Bull","bull"],["Buster","buster"],["Buzz","buzz"],["Byron","byron"],["Carl","carl"],["Charlie","charlie"],["Chester","chester"],["Chuck","chuck"],["Clancy","clancy"],["Colette","colette"],["Colt","colt"],["Cordelius","cordelius"],["Cosmo","cosmo"],["Crow","crow"],["Damian","damian"],["Darryl","darryl"],["Doug","doug"],["Draco","draco"],["Dynamike","dynamike"],["Edgar","edgar"],["El Primo","elprimo"],["Emz","emz"],["Eve","eve"],["Fang","fang"],["Finx","finx"],["Frank","frank"],["Gale","gale"],["Gene","gene"],["Gigi","gigi"],["Glowy","glowy"],["Gray","gray"],["Griff","griff"],["Grom","grom"],["Gus","gus"],["Hank","hank"],["Jacky","jacky"],["Jae-Yong","jaeyong"],["Janet","janet"],["Jessie","jessie"],["Juju","juju"],["Kaze","kaze"],["Kenji","kenji"],["Kit","kit"],["Larry & Lawrie","larrylawrie"],["Leon","leon"],["Lily","lily"],["Lola","lola"],["Lou","lou"],["Lumi","lumi"],["Maisie","maisie"],["Mandy","mandy"],["Max","max"],["Meeple","meeple"],["Meg","meg"],["Melodie","melodie"],["Mico","mico"],["Mina","mina"],["Moe","moe"],["Mortis","mortis"],["Mr. P","mrp"],["Najia","najia"],["Nani","nani"],["Nita","nita"],["Nori","nori"],["Ollie","ollie"],["Otis","otis"],["Pam","pam"],["Pearl","pearl"],["Penny","penny"],["Pierce","pierce"],["Piper","piper"],["Poco","poco"],["R-T","rt"],["Rico","rico"],["Rosa","rosa"],["Ruffs","ruffs"],["Sam","sam"],["Sandy","sandy"],["Shade","shade"],["Shelly","shelly"],["Sirius","sirius"],["Spike","spike"],["Sprout","sprout"],["Squeak","squeak"],["Starr Nova","starrnova"],["Stu","stu"],["Surge","surge"],["Tara","tara"],["Tick","tick"],["Trunk","trunk"],["Vince","vince"],["Wendy","wendy"],["Willow","willow"],["Ziggy","ziggy"]], grid = document.getElementById('gdGrid'), inp = document.getElementById('gdFilter');
     if (!grid) return;
     G.forEach(([n, slug]) => { const a = document.createElement('a'); a.href = 'https://powerleagueprodigy.com/' + slug; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n; a.dataset.n = n.toLowerCase(); grid.appendChild(a); });
     inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); grid.querySelectorAll('a').forEach((a) => { a.style.display = !q || a.dataset.n.includes(q) ? '' : 'none'; }); });
   })();
+  // All sections are in index.html; this moves each one into its tab (data-tab, data-o).
   const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings'];
   window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.ribbons(document.getElementById('heroFx')); ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
   (function layoutTabs() {
@@ -1638,6 +1706,7 @@
   M.init();
   let curTab = 'overview';
   const scrolls = {}; let leaveT;
+  // Switch tab, remember it and put it in the address.
   function setTab(t, fromUser, nav) {
     if (!TAB_LIST.includes(t)) t = 'overview';
     const prev = curTab, idx = TAB_LIST.indexOf(t);
@@ -1674,6 +1743,7 @@
   (function initTab() { let t; try { t = location.hash.replace('#', '') || localStorage.getItem('cf-tab'); } catch (_) {} if (t === 'trophy' || t === 'ranked') t = 'combats'; if (t === 'classe') t = 'equipe'; setTab(TAB_LIST.includes(t) ? t : 'overview'); })();
   addEventListener('hashchange', () => { const t = location.hash.replace('#', ''); if (TAB_LIST.includes(t) && t !== curTab) setTab(t, true, true); });   // bouton retour/avant du navigateur
 
+  // START: everything above only defined things, this launches the first load.
   load();
   $('retry').onclick = () => load();
   function checkStale() {
@@ -1687,6 +1757,7 @@
   const plainHeads = () => document.querySelectorAll('h2').forEach((h) => { const n = h.firstChild; if (n && n.nodeType === 3) { const t = n.textContent.replace(/^[\p{Extended_Pictographic}\uFE0F\u200d\s]+/u, ''); if (t !== n.textContent) n.textContent = t; } });
   plainHeads(); setInterval(plainHeads, 1500);
   // Interface sans emojis : les textes dynamiques sont nettoyés au fur et à mesure (le rapport à copier garde ses emojis).
+  // Removes emojis from anything displayed, even text the code above writes with them.
   (function noEmoji() {
     const EMO = /\p{Extended_Pictographic}|\uFE0F|\u200D|\p{Regional_Indicator}/gu, KEEP = '★✓✕✔';
     const fix = (t) => { const v = t.nodeValue, o = v.replace(EMO, (m) => KEEP.includes(m) ? m : ''); if (o !== v) t.nodeValue = o.replace(/ {2,}/g, ' ').replace(/^ (?=\S)/, ''); };
@@ -1694,11 +1765,13 @@
     walk(document.body);
     new MutationObserver((ms) => ms.forEach((m) => { if (m.type === 'characterData') { if (m.target.parentNode && m.target.parentNode.tagName !== 'TEXTAREA') fix(m.target); } else m.addedNodes.forEach(walk); })).observe(document.body, { childList: true, subtree: true, characterData: true });
   })();
+  // Keep the page fresh: reload data every minute and when you come back to it.
   setInterval(() => { if (!document.hidden) load(); }, 60 * 1000); setInterval(checkStale, 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); tick(); checkStale(); } });
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
+  // Version number. Change it here AND in sw.js at each release (a test checks it).
   const BUILD = 'v51';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;

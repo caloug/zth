@@ -28,14 +28,18 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 
 /** ZTH Stats : le site https://caloug.github.io/zth/ dans une appli plein écran (les stats se mettent à jour toutes seules). */
+// The Android app is a full-screen browser ("WebView") showing the website, so
+// updating the site updates the app: no new APK needed.
 public class MainActivity extends Activity {
     static final String HOME = "https://caloug.github.io/zth/";
     private WebView web;
 
+    // True if an address belongs to our site (only those open inside the app).
     static boolean isOwn(Uri u) {
         return u != null && "https".equals(u.getScheme()) && "caloug.github.io".equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/zth");
     }
 
+    // onCreate runs when the app opens: build the screen, configure the WebView.
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -101,6 +105,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    // Called when a link to the site is opened while the app is already running.
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         Uri d = i.getData();
@@ -108,6 +113,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    // Keeps the page when the screen rotates; below it, "back" goes back a page.
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);

@@ -3,15 +3,20 @@
 // - Shell cache (zth-shell-<BUILD>) is replaced at every build. Data cache (zth-data) is KEPT across builds so the last good
 //   statistics stay available offline. JSON is keyed WITHOUT the ?t= timestamp the page adds, so there is one entry per file.
 const BUILD = 'v51';
+// A "service worker" is a script the browser keeps between the site and the
+// internet. It makes the site load fast and still work offline.
+// The "shell" is the list of files that make up the app itself.
 const SHELL_CACHE = 'zth-shell-' + BUILD, DATA_CACHE = 'zth-data';
 const SHELL = ['./', './index.html', './assets/css/styles.css', './assets/css/chrome.css', './assets/css/bars.css', './assets/css/clean.css', './assets/css/kiln.css', './assets/css/noir.css',
   './assets/js/fx.js', './assets/js/app.js', './manifest.webmanifest', './fonts/inter-300.woff2', './fonts/inter-400.woff2', './fonts/inter-600.woff2', './fonts/jbmono-300.woff2',
   './fonts/manrope-600.woff2', './fonts/manrope-700.woff2', './fonts/manrope-800.woff2', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
   './photos/ca.jpg', './photos/matt.jpg', './photos/xuli.jpg'];
 
+// Helpers: cache key without "?t=...", and the reply used when offline.
 const keyOf = (url) => { const u = new URL(url); return u.origin + u.pathname; };   // no query string, no hash
 const offlineJson = (why) => new Response(JSON.stringify({ error: 'offline', message: why }), { status: 503, headers: { 'content-type': 'application/json', 'x-zth-offline': '1' } });
 
+// install: a new version downloads all its files.
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(SHELL_CACHE);
@@ -19,6 +24,7 @@ self.addEventListener('install', (e) => {
     await self.skipWaiting();
   })());
 });
+// activate: it deletes the caches of older versions.
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keep = new Set([SHELL_CACHE, DATA_CACHE]);
@@ -30,6 +36,7 @@ self.addEventListener('activate', (e) => {
 // A JSON answer is worth caching only if the request succeeded AND the body parses.
 async function validJson(res) { try { if (!res.ok) return false; const j = await res.clone().json(); return j !== null && typeof j === 'object'; } catch (_) { return false; } }
 
+// Stats (JSON): try the network first, fall back to the last good copy.
 async function jsonRequest(e, req) {
   const key = keyOf(req.url), cache = await caches.open(DATA_CACHE);
   try {
@@ -43,6 +50,7 @@ async function jsonRequest(e, req) {
   }
 }
 
+// Page, CSS and JS: same idea, so an update is visible at once.
 async function networkFirst(e, req, cacheName, fallbackKey) {
   const cache = await caches.open(cacheName);
   try {
@@ -54,6 +62,7 @@ async function networkFirst(e, req, cacheName, fallbackKey) {
   }
 }
 
+// Every request from the page passes here and gets one of those strategies.
 self.addEventListener('fetch', (e) => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);

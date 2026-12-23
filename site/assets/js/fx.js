@@ -2,6 +2,7 @@
    révélations au défilement et dock à effet de loupe (ressort). Tout est coupé si le mouvement est réduit. */
 (function () {
   'use strict';
+  // ZFX = the visual effects, made available to app.js. Nothing here touches the data.
   const Z = window.ZFX = { introUntil: 0 };
   const calm = () => { try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return true; return localStorage.getItem('cf-motion') === 'off'; } catch (_) { return false; } };
 
@@ -18,12 +19,15 @@
   }
 
   // ---------- rubans additifs (WebGL) avec repli canvas 2D ----------
+  // A "shader": a tiny program run by the graphics card for every pixel.
+  // This one draws the three moving red ribbons at the top of the page.
   const FS = 'precision mediump float; uniform vec2 r; uniform float t;' +
     'float rb(vec2 u,float off,float f1,float f2,float ph,float w){float y=.5+off+.16*sin(u.x*f1+t*.35+ph)+.09*sin(u.x*f2-t*.22+ph*1.7);return smoothstep(w,0.,abs(u.y-y));}' +
     'void main(){vec2 u=gl_FragCoord.xy/r;float a=rb(u,.06,3.1,7.3,0.,.11),b=rb(u,-.04,2.3,5.9,2.1,.13),c=rb(u,0.,3.9,8.1,4.2,.09);' +
     'vec3 col=a*vec3(.937,.137,.235)+b*vec3(.560,.050,.150)+c*vec3(.980,.380,.220);' +
     'col+=.12*exp(-pow(length((u-.5)*vec2(1.,1.6)),2.)*4.)*vec3(.90,.15,.22);' +
     'float al=clamp(max(max(col.r,col.g),col.b),0.,1.);gl_FragColor=vec4(col,al);}';
+  // Same ribbons drawn the slow way, for devices without WebGL.
   function ribbons2d(cv) {
     const c = cv.getContext('2d'), cols = ['rgba(239,35,60,.5)', 'rgba(143,13,38,.45)', 'rgba(250,97,56,.36)'], P = [[.06, 3.1, 7.3, 0], [-.04, 2.3, 5.9, 2.1], [0, 3.9, 8.1, 4.2]];
     loop(cv, (t, w, h) => { c.clearRect(0, 0, w, h); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = h * .07;
@@ -46,6 +50,7 @@
 
   // ---------- quatre animations de tuiles, chacune illustre sa tuile ----------
   const W = (a) => 'rgba(255,255,255,' + a + ')';
+  // One drawing function per small animated card. t = time, w and h = size.
   const TILE = {
     wave(c, t, w, h) { c.lineWidth = 1.5; c.strokeStyle = W(.7); c.beginPath(); for (let x = 0; x <= w; x += 3) { const u = x / w, y = h / 2 + Math.sin(u * 22 - t * 3) * h * .34 * (.35 + .65 * Math.sin(u * 5 + t * .8) ** 2); x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); },
     grid(c, t, w, h) { const cols = 14, rows = 2, g = 3, cw = (w - g * (cols - 1)) / cols, ch = (h - g) / rows; for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { c.fillStyle = W(.12 + .5 * (.5 + .5 * Math.sin(t * 2 + k * .7 + r * 1.9))); c.fillRect(k * (cw + g), r * (ch + g), cw, ch); } },
@@ -55,6 +60,7 @@
   Z.tiles = () => document.querySelectorAll('canvas[data-fx]').forEach((cv) => { const f = TILE[cv.dataset.fx], c = cv.getContext('2d'); if (f && c) loop(cv, (t, w, h, d) => { c.clearRect(0, 0, w, h); c.save(); c.scale(d, d); f(c, t, w / d, h / d); c.restore(); }); });
 
   // ---------- champ spectral : une barre par heure, la meilleure plage en indigo dans un cadre ----------
+  // The "activity per hour" bar chart drawn on a canvas.
   Z.spectrum = (cv, bins, best, capEl, hzEl) => {
     if (!cv) return; const c = cv.getContext('2d'), max = Math.max(1, ...bins.map((b) => b.n)); let prog = calm() ? 1 : 0, hover = -1, t0 = 0, raf = 0;
     const acc = () => getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#6366F1', fg = () => document.body.classList.contains('light') ? '10,10,10' : '255,255,255';
@@ -85,6 +91,7 @@
   };
 
   // ---------- titre : chaque glyphe monte de .32em avec 42 ms de décalage, une fois l'intro terminée ----------
+  // Player name appearing letter by letter.
   Z.glyphs = (el, txt) => {
     if (!el) return; el.setAttribute('aria-label', txt); el.classList.remove('go'); el.replaceChildren();
     [...txt].forEach((ch, i) => { const s = document.createElement('span'); s.className = 'zg'; s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--i', i); s.textContent = ch; el.append(s); });
@@ -92,6 +99,7 @@
   };
 
   // ---------- révélations : monte de 20 px et apparaît une seule fois ----------
+  // Cards fade in when you scroll to them.
   Z.reveal = () => {
     const els = document.querySelectorAll('.pane > .card, .pane > .two, .pane > .grid, .pane > section'); if (!els.length) return;
     if (!('IntersectionObserver' in window) || calm()) { els.forEach((e) => e.classList.add('in')); return; }
@@ -100,6 +108,7 @@
   };
 
   // ---------- dock : les icônes grossissent vers le pointeur (ressort : masse .1, raideur 150, amortissement 12) ----------
+  // The bottom menu icons grow near your finger, with a spring simulation.
   Z.dock = (dock) => {
     if (!dock || !window.PointerEvent) return; const btns = [...dock.querySelectorAll('.dock-btn')], icons = btns.map((b) => b.querySelector('.dk-ic svg')); if (!btns.length || icons.some((i) => !i)) return;
     const MAG = 1.5, DIST = 120, K = 150, C = 12, M = .1, st = btns.map(() => ({ x: 1, v: 0 })); let px = Infinity, raf = 0, last = 0;

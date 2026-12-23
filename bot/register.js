@@ -4,11 +4,14 @@
 const APP = process.env.DISCORD_APP_ID || '1574075870379778159', TOKEN = process.env.DISCORD_BOT_TOKEN;
 if (!TOKEN) { console.error('Set DISCORD_BOT_TOKEN (PowerShell: $env:DISCORD_BOT_TOKEN="...")'); process.exit(1); }
 
+// The players offered in the command menus. If an account changes in players.json,
+// change it here too and run this file again.
 const players = [
   { name: 'C.A', value: '8JL8YC98' },
   { name: 'ZTH|Matt', value: 'GR0RVJ0CG' },
   { name: 'ZTH|xuli_8', value: 'RRLRRLYG9' },
 ];
+// Name, description and options of each slash command (type 3 = text).
 const commands = [
   { name: 'stats', description: 'Stats actuelles (un joueur, ou toute l\'équipe)', options: [
     { name: 'joueur', description: 'Quel joueur', type: 3, required: false, choices: players } ] },
@@ -28,6 +31,7 @@ const commands = [
   { name: 'panneau', description: 'Afficher le panneau de contrôle avec les boutons' },
 ];
 
+// Sends the whole list to Discord, replacing the previous one.
 const r = await fetch(`https://discord.com/api/v10/applications/${APP}/commands`, {
   method: 'PUT', headers: { Authorization: `Bot ${TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(commands),
 });

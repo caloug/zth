@@ -1,5 +1,6 @@
 name: Update stats
 
+# WHEN this runs: on a timer, on each push to main, or by hand.
 on:
   schedule:
     - cron: "*/5 * * * *"   # every 5 minutes (GitHub may run it a few minutes late)
@@ -16,6 +17,7 @@ concurrency:
   group: pages
   cancel-in-progress: false   # never cancel a running update/deploy halfway; the next run waits its turn
 
+# WHAT it does, step by step: test, fetch the stats, check them, publish the site.
 jobs:
   update:
     runs-on: ubuntu-latest

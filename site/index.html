@@ -36,10 +36,12 @@
 <link rel="stylesheet" href="assets/css/noir.css">
 </head>
 <body class="loading">
+<!-- Start-up animation. -->
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
 <div class="bg-fx" aria-hidden="true"><i class="stars-1"></i><i class="stars-2"></i></div>
 <div class="gradient-blur" aria-hidden="true"></div>
 <div class="wrap">
+  <!-- Top bar: logo, "updated X min ago", and the three-dots menu. -->
   <header class="topbar" id="topbar">
     <button class="tb-brand" id="brandHome" type="button" aria-label="Retour à l'accueil"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span><b>ZTH</b> Stats</span></button>
     <div class="tb-status"><span class="live"></span><span>mis à jour <span id="ago">…</span></span></div>
@@ -122,6 +124,7 @@
     </section>
   </section>
 
+  <!-- The app itself. Empty places (ids like hName) are filled by app.js. -->
   <div id="appBody">
   <section class="hero">
     <canvas class="hero-fx" id="heroFx" aria-hidden="true"></canvas><div class="hero-veil" aria-hidden="true"></div>
@@ -169,6 +172,7 @@
   <div class="pane" data-pane="kings"></div>
 
   <section class="card intro-card" id="introCard" data-tab="overview" data-o="0" hidden><button type="button" class="x" id="introX" aria-label="Fermer"></button><h2>Les stats de l'escouade ZTH</h2><p>Trophées, victoires et brawlers de chaque joueur, côte à côte. Mis à jour toutes les 5 minutes depuis l'API officielle de Brawl Stars.</p></section>
+  <!-- Four summary cards. -->
   <section class="grid" data-tab="overview" data-o="1">
     <div class="card acc" style="--c: var(--purple)"><canvas class="tile-fx" data-fx="wave" aria-hidden="true"></canvas><p class="lbl">Victoires récentes</p><div class="wr" id="kWr">—</div></div>
     <div class="card acc" style="--c: #2BB673"><canvas class="tile-fx" data-fx="grid" aria-hidden="true"></canvas><p class="lbl">Victoires 3c3</p><div class="big" id="k3">—</div><p class="note" id="kSd">—</p></div>
@@ -226,6 +230,7 @@
     <div class="card" id="clubCard" hidden><h2 id="clubT">Club</h2><div class="club-h" id="clubH"></div><div class="cl" id="clubL"></div></div>
   </section>
 
+  <!-- Charts: empty boxes, app.js draws inside them. -->
   <section class="gsec" id="graphs">
     <h2>Graphiques</h2>
     <div class="card" data-tab="overview" data-o="3">
@@ -379,6 +384,7 @@
   </div>
 </div>
 
+<!-- Effects first, because app.js uses them. -->
 <script src="assets/js/fx.js"></script>
 <script src="assets/js/app.js"></script>
 </body>

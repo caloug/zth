@@ -1,3 +1,4 @@
+# Cloudflare settings of the Discord bot. Never put secrets in this file.
 name = "zth-bot"
 main = "worker.js"
 compatibility_date = "2024-09-23"

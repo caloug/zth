@@ -1,4 +1,5 @@
 // Test helpers: a local fake Brawl Stars API + a runner for scripts/update.mjs (no real network, no secrets).
+// Tools for the tests: they run the real update script against a fake local API.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdtemp, writeFile, readFile, mkdir } from 'node:fs/promises';

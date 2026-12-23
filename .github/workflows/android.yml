@@ -1,5 +1,6 @@
 name: Android APK
 
+# Builds the APK when something in android/ changes, and publishes it.
 on:
   push:
     branches: [main]

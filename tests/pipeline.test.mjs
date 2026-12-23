@@ -1,3 +1,4 @@
+// Checks update.mjs when things go wrong: API errors, timeouts, bad answers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeApi, runUpdate, profile, battle } from './helpers.mjs';

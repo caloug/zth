@@ -1,6 +1,8 @@
 // Validates the generated JSON files before they are published. Exit 1 = do not deploy.
 // Usage: node scripts/validate.mjs [dir]   (default: site)
 import { readFile } from 'node:fs/promises';
+// Last check before publishing: if a file is missing or has the wrong shape,
+// this script fails and the old website stays online.
 const dir = process.argv[2] || 'site';
 const errs = [];
 const load = async (f) => { try { return JSON.parse(await readFile(`${dir}/${f}`, 'utf8')); } catch (e) { errs.push(`${f}: ${e.code === 'ENOENT' ? 'missing' : 'invalid JSON (' + e.message + ')'}`); return null; } };

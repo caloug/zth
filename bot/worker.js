@@ -5,6 +5,8 @@
 //   - secret GH_TOKEN           : a GitHub token that can run Actions (for /maj)
 //   - KV      CONFIG            : a KV namespace bound as CONFIG (stores notif on/off)
 // Settings used in code:
+// HOW IT WORKS: Discord sends an HTTP request to this Worker each time someone
+// types a command or clicks a button. The Worker reads data.json and replies.
 const REPO = 'caloug/zth';
 const WORKFLOW = 'update.yml';
 const DATA_URL = 'https://caloug.github.io/zth/data.json';
@@ -17,6 +19,7 @@ const PURPLE = 0x6C3BFF, GOLD = 0xFFC93C, GREEN = 0x3DDC84, RED = 0xFF5C6C;
 
 // ---- Discord signature check (Ed25519) ----
 const hex2bytes = (hex) => { const a = new Uint8Array(hex.length / 2); for (let i = 0; i < a.length; i++) a[i] = parseInt(hex.substr(i * 2, 2), 16); return a; };
+// Proves the request really comes from Discord. Without this, anyone could call us.
 async function verify(request, body, publicKey) {
   const sig = request.headers.get('x-signature-ed25519'), ts = request.headers.get('x-signature-timestamp');
   if (!sig || !ts) return false;
@@ -26,14 +29,17 @@ async function verify(request, body, publicKey) {
   } catch { return false; }
 }
 
+// Small helpers to build replies (type 4 = "answer with a message").
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
 const msg = (data) => json({ type: 4, data });        // reply
 const ephemeral = (data) => json({ type: 4, data: { ...data, flags: 64 } }); // reply only the clicker sees
 
 // ---- data helpers ----
+// The same data.json that the website uses.
 async function getData() { const r = await fetch(DATA_URL + '?t=' + Date.now(), { cf: { cacheTtl: 0 } }); if (!r.ok) throw new Error('data ' + r.status); return r.json(); }
 const findPlayer = (d, q) => { if (!q) return null; const t = q.replace(/^#/, '').toUpperCase(); return d.players.find((p) => p.tag === t || p.name.toLowerCase() === q.toLowerCase()); };
 
+// An "embed" is Discord's coloured card. Each *Embed function builds one.
 function statsEmbed(d, p) {
   const r = p.ranked || {};
   const fields = [
@@ -106,6 +112,7 @@ function brawlerEmbed(d, tag) {
     mb.length ? `\n**Meilleur brawler par map :**\n` + mb.join('\n') : null,
   ].filter(Boolean).join('\n') };
 }
+// The buttons of /panneau. custom_id is what comes back when one is clicked.
 const panelComponents = () => [{
   type: 1, components: [
     { type: 2, style: 1, custom_id: 'maj', label: 'Mettre à jour', emoji: { name: '🔄' } },
@@ -118,9 +125,11 @@ const panelComponents = () => [{
   ],
 }];
 
+// The only thing the bot remembers (Cloudflare KV): notifications on/off, last update.
 async function getConfig(env) { try { const c = await env.CONFIG.get('config', 'json'); return c || { notifs: true }; } catch { return { notifs: true }; } }
 async function setConfig(env, c) { try { await env.CONFIG.put('config', JSON.stringify(c)); } catch {} }
 
+// Asks GitHub to run the "Update stats" workflow right now.
 async function triggerUpdate(env) {
   const r0 = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
     method: 'POST', headers: { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'zth-bot', 'X-GitHub-Api-Version': '2022-11-28' },
@@ -137,6 +146,8 @@ async function triggerWithCooldown(env) {
 }
 
 // ---- interaction routing ----
+// Router: decides what to do depending on the command or button.
+// type 1 = Discord checking we are alive, 2 = slash command, 3 = button.
 async function handle(interaction, env) {
   if (interaction.type === 1) return json({ type: 1 }); // PING
   const name = interaction.data?.name;
@@ -171,6 +182,7 @@ async function handle(interaction, env) {
   return json({ type: 4, data: { content: '?' } });
 }
 
+// Entry points: fetch = incoming web request, scheduled = timer.
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);

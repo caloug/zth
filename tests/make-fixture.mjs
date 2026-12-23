@@ -1,5 +1,6 @@
 // Builds a realistic site fixture (data/history/battles/winrate JSON) by running the real pipeline against the fake API.
 // Usage: node tests/make-fixture.mjs <outdir>
+// Creates invented but realistic data so the site can be tested.
 import { fakeApi, runUpdate } from './helpers.mjs';
 import { cp, mkdir } from 'node:fs/promises';
 const out = process.argv[2]; if (!out) { console.error('usage: make-fixture.mjs <outdir>'); process.exit(2); }

@@ -15,6 +15,7 @@ const STATE_FILE = process.env.NOTIFY_STATE_FILE; // offline tests
 const CDN = 'https://cdn.brawlify.com';
 
 // --- Ranked tiers (same mapping as the website) ---
+// Ranked tiers in French and their Discord embed colours. Rank numbers go 1 to 22.
 const TIER_NAMES = ['Bronze', 'Argent', 'Or', 'Diamant', 'Mythique', 'Légendaire', 'Maître', 'Pro'];
 const TIER_COLORS = [0xD07A34, 0x7E9FD6, 0xE0B320, 0x2FB8E8, 0xD23DBE, 0xD0261E, 0x3FAE2A, 0x8D929C];
 function tier(n) {
@@ -22,11 +23,13 @@ function tier(n) {
   const div = i === 7 ? '' : [' I', ' II', ' III'][(n - 1) % 3];
   return { name: TIER_NAMES[i] + div, color: TIER_COLORS[i], icon: `${CDN}/ranked/tiered/${58000000 + Math.min(22, Math.max(1, n)) - 1}.png` };
 }
+// Trophy milestones: every 5 000 below 100 000, every 10 000 above.
 const step = (t) => (t >= 100000 ? 10000 : 5000);
 const milestone = (t) => Math.floor(t / step(t)) * step(t);
 const F = (v) => Number(v).toLocaleString('fr-CH').replace(/[’']/g, ' ');
 
 // --- Zurich clock, for the weekly recap timing ---
+// Current date, weekday and hour in Switzerland.
 function zurich(now) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(new Date(now));
   const g = (t) => parts.find((p) => p.type === t)?.value;
@@ -34,6 +37,7 @@ function zurich(now) {
 }
 
 // --- message builders (Discord embeds) ---
+// Each *Msg function builds one Discord message.
 const rankMsg = (p, n, elo) => { const t = tier(n); return { embeds: [{ title: '⚔️ Montée en classé !', description: `**${p.name}** atteint **${t.name}**` + (elo != null ? ` · ${F(elo)} pts` : ''), color: t.color, thumbnail: { url: t.icon } }] }; };
 const troMsg = (p, mile, tro) => ({ embeds: [{ title: '🏆 Nouveau palier de trophées !', description: `**${p.name}** a dépassé les **${F(mile)}** trophées (actuellement ${F(tro)}).`, color: 0xFFC93C }] });
 const startupMsg = () => ({ content: '✅ **Notifications ZTH activées.** Vous recevrez ici les montées en classé, les paliers de trophées et le résumé de la semaine (lundi matin).' });
@@ -60,6 +64,8 @@ function dailyMsg(out, history, now) {
 }
 
 // Pure core: given the previous state and the current data, decide what to announce.
+// "prev" is what we saw last run. Comparing it with now tells us what is new,
+// so each event is announced only once.
 export function computeMessages(prev, out, now = Date.now(), history = null) {
   const msgs = [];
   const fresh = !prev || !prev.players || !Object.keys(prev.players).length;
@@ -83,6 +89,7 @@ export function computeMessages(prev, out, now = Date.now(), history = null) {
   return { msgs, state, fresh };
 }
 
+// The "memory" file of the notifications (notify-state.json).
 async function loadState() {
   if (STATE_FILE) { try { return JSON.parse(await readFile(STATE_FILE, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return {}; throw e; } }
   if (DRY && !WEBHOOK) return {};
@@ -94,6 +101,7 @@ async function loadState() {
   } catch (e) { console.warn('notify: could not load state (' + e.message + '), treating as first run'); return {}; }
 }
 
+// Posts one message to the Discord webhook.
 async function send(msg) {
   if (DRY || !WEBHOOK) { console.log('NOTIFY', JSON.stringify(msg).slice(0, 300)); return; }
   const r = await fetch(WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });

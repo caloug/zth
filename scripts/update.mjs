@@ -6,11 +6,20 @@
 // created for the IP 45.79.218.79.
 // Set BS_API_BASE to use another server (default: RoyaleAPI proxy).
 
+// WHAT THIS FILE IS: the heart of the project. GitHub runs it every few minutes.
+// Order of work (see main() near the bottom):
+//   1. download what the previous run published (history, battles, players)
+//   2. ask the Brawl Stars API for each player in players.json
+//   3. compute win rates, maps, streaks, "what is missing", leaderboards
+//   4. write data.json, history.json, battles.json, winrate.json into site/
+// The website never talks to the official API itself: it only reads these files.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { notify } from './notify.mjs';
 const DUMP = process.env.BS_DUMP_DIR; // when set, save every raw API answer there (for offline tests)
 
+// Settings. "process.env.X || default" means: use the environment variable X if set
+// (tests do that), otherwise the normal value.
 const API = process.env.BS_API_BASE || 'https://bsproxy.royaleapi.dev/v1';
 const KEY = process.env.BS_API_KEY;
 const OUT = process.env.OUT_FILE || 'site/data.json';
@@ -29,17 +38,23 @@ if (!KEY && !process.env.BS_MOCK_DIR) {
 }
 
 // ---- API client: timeout, retries with exponential backoff, 429/Retry-After, 5xx; 400/401/403/404 are permanent ----
+// How long to wait for one request, how many tries, and the pause between tries.
 const TIMEOUT_MS = Number(process.env.BS_TIMEOUT_MS) || 15000;
 const MAX_ATTEMPTS = Number(process.env.BS_MAX_ATTEMPTS) || 4;
 const BACKOFF_MS = process.env.BS_BACKOFF_MS != null ? Number(process.env.BS_BACKOFF_MS) : 1000;
 const MAX_WAIT_MS = Number(process.env.BS_MAX_WAIT_MS) || 30000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// When the API says "too many requests" it can say how long to wait (Retry-After).
+// This converts that header to milliseconds.
 function retryAfterMs(res) {
   const h = res.headers.get('retry-after'); if (!h) return null;
   if (/^\d+(\.\d+)?$/.test(h.trim())) return Math.round(Number(h) * 1000);
   const t = Date.parse(h); return Number.isFinite(t) ? Math.max(0, t - Date.now()) : null;
 }
+// Makes an Error with a "permanent" flag: permanent = retrying would be pointless.
 const fail = (msg, permanent) => Object.assign(new Error(msg), { permanent: !!permanent });
+// The only function that calls the Brawl Stars API. Returns the parsed JSON.
+// Temporary problems (timeout, 429, 5xx) are retried, waiting 1 s, 2 s, 4 s...
 async function api(path) {
   if (process.env.BS_MOCK_DIR) {
     // Offline test mode: read <mockdir>/<path with / replaced>.json
@@ -76,12 +91,16 @@ async function api(path) {
   throw new Error(`${last.message} (gave up after ${MAX_ATTEMPTS} attempts)`);
 }
 
+// The API gives colours as "0xAARRGGBB"; CSS wants "#RRGGBB".
 const color = (c) => typeof c === 'string' && /^0x[0-9a-f]{8}$/i.test(c) ? '#' + c.slice(4) : null;
+// "Optional" request: on failure it returns null instead of stopping the run.
 const opt = async (path) => { try { return await api(path); } catch (e) { console.warn(`optional ${path}: ${e.message}`); return null; } };
+// A tag in a URL must start with "#", encoded as %23.
 const enc = (tag) => encodeURIComponent('#' + tag.replace(/^#/, '').toUpperCase());
 
 // A showdown counts as a win when the player finishes in the top half
 // (solo: rank 1-4, duo: rank 1-2, trio: rank 1-2 teams) — same as the game's trophy gain.
+// Turns one battle-log entry into 'win', 'loss', 'draw' or 'other'.
 function battleResult(item, tag) {
   const b = item.battle || {};
   if (b.result) return b.result === 'victory' ? 'win' : b.result === 'defeat' ? 'loss' : 'draw';
@@ -93,6 +112,7 @@ function battleResult(item, tag) {
   return 'other';
 }
 
+// Finds our player among everyone in the battle (teams or a flat list).
 function findMe(item, tag) {
   const b = item.battle || {};
   const want = '#' + tag;
@@ -106,6 +126,8 @@ function findMe(item, tag) {
 // ---- history: download the published copy, add a point, thin it out ----
 // Download a store (history.json / battles.json) that the previous run published.
 // Any error except 404 stops the run, so a bad download never wipes the saved data.
+// There is no database: the published JSON files ARE the database.
+// Order tried: test file, then the GitHub Actions cache, then the live site.
 async function loadStore(url, key, fileEnv) {
   if (process.env.BS_MOCK_DIR || process.env[fileEnv]) {
     if (!process.env[fileEnv]) return [];
@@ -136,9 +158,12 @@ async function loadStore(url, key, fileEnv) {
   }
   throw new Error(`Could not download ${url} (${lastErr.message}); stopping so it is not wiped.`);
 }
+// history.json = trophies and ranked points over time.
 const loadHistory = () => loadStore(HIST_URL, 'points', 'HISTORY_FILE');
 
 // ---- battle store → per-map win rates and the weekly summary ----
+// Date helpers in Swiss time, so that "today" and "this week" are correct
+// even though the GitHub server runs in another time zone.
 const zurHourFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', hour: '2-digit', hour12: false });
 const zurHour = (s) => { const h = parseInt(zurHourFmt.format(bDateRaw(s)), 10); return Number.isFinite(h) ? h % 24 : -1; };
 const zurPartsFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
@@ -147,15 +172,21 @@ const dayKey = (s) => { const z = zurYMD(s); return `${z.y}-${z.m}-${z.d}`; };
 const monthKey = (s) => { const z = zurYMD(s); return `${z.y}-${z.m}-01`; };
 const WD = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 const weekKey = (s) => { const z = zurYMD(s); const dt = new Date(Date.UTC(+z.y, +z.m - 1, +z.d)); dt.setUTCDate(dt.getUTCDate() - (WD[z.wd] || 0)); return dt.toISOString().slice(0, 10); };
+// "soloRanked"/"teamRanked" = Ranked mode. "ranked" (API's name) = normal trophy games.
 const isRanked = (t) => t === 'soloRanked' || t === 'teamRanked';
 const isLadder = (t) => t === 'ranked';
+// Counts wins and losses per day, week or month (keyFn decides which).
+// rw/rl = ranked wins/losses, lw/ll = ladder (trophy) wins/losses.
 function wrBuckets(mine, keyFn) {
   const m = new Map();
   for (const b of mine) { if (b.r !== 'win' && b.r !== 'loss') continue; const R = isRanked(b.ty), L = isLadder(b.ty); if (!R && !L) continue; const k = keyFn(b.t); const o = m.get(k) || { k, rw: 0, rl: 0, lw: 0, ll: 0 }; if (R) b.r === 'win' ? o.rw++ : o.rl++; else b.r === 'win' ? o.lw++ : o.ll++; m.set(k, o); }
   return [...m.values()].sort((a, z) => a.k < z.k ? -1 : 1);
 }
+// Battle times look like 20261223T140400.000Z; this makes them readable by Date.
 const bDateRaw = (s) => new Date(/^\d{8}T/.test(s) ? s.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/, '$1-$2-$3T$4:$5:$6') : s);
+// (Same code as bDateRaw: a leftover duplicate, harmless.)
 const bDate = (s) => new Date(/^\d{8}T/.test(s) ? s.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/, '$1-$2-$3T$4:$5:$6') : s);
+// Games, wins, losses and win rate for every map, most played first.
 function mapStats(bs) {
   const m = new Map();
   for (const b of bs) {
@@ -165,6 +196,7 @@ function mapStats(bs) {
   }
   return [...m.values()].map((x) => ({ ...x, wr: x.w + x.l ? Math.round(x.w / (x.w + x.l) * 100) : null })).sort((a, z) => z.n - a.n);
 }
+// The "last 7 days" summary of one player (used by the site and by Discord).
 function weekSummary(tag, bs, history, now) {
   const from = now - 7 * 864e5;
   const wk = bs.filter((b) => bDate(b.t).getTime() >= from);
@@ -183,6 +215,7 @@ function weekSummary(tag, bs, history, now) {
 
 // Keep every point from the last 48 h, the last point of each hour up to 30 days,
 // the last point of each day after that, and nothing older than 400 days.
+// Keeps history.json small: the older the data, the fewer points we keep.
 function thin(points, now = Date.now()) {
   const H = 3600e3, D = 24 * H;
   const sorted = [...points].sort((a, b) => new Date(a.t) - new Date(b.t));
@@ -198,6 +231,9 @@ function thin(points, now = Date.now()) {
 
 
 // ---- merge a player's secondary account(s) into the main one ----
+// The three functions below add a second account into the main one
+// (see "alts" in players.json). Numbers like trophies are summed,
+// levels take the highest, unlocked items are combined.
 const uniqById = (a, b) => { const m = new Map(); for (const x of [...(a || []), ...(b || [])]) if (x && !m.has(x.id)) m.set(x.id, x); return [...m.values()]; };
 function mergeBrawlers(a, b) {
   const m = new Map((a || []).map((x) => [x.id, { ...x }]));
@@ -220,6 +256,7 @@ function mergeProfiles(main, alts) {
   return out; // ranked fields (ELO is per account and not additive) and identity stay those of the main account
 }
 
+// ---------------- MAIN PROGRAM ----------------
 async function main() {
   const history = await loadHistory();
   const oldBattles = await loadStore(BAT_URL, 'battles', 'BATTLES_FILE');
@@ -227,6 +264,7 @@ async function main() {
   const newBattles = [];
   const { players: tags, alts: altCfg = {} } = JSON.parse(await readFile('players.json', 'utf8'));
   const normTag = (t) => t.replace(/^#/, '').toUpperCase();
+  // The list of every brawler in the game, needed to know what a player is missing.
   const catalog = await api('/brawlers?limit=200');
   const all = catalog.items || [];
   const totalSP = all.reduce((s, b) => s + (b.starPowers || []).length, 0);
@@ -236,6 +274,7 @@ async function main() {
   const failed = [];      // tags that could not be refreshed this run
   const failures = [];    // { tag, error } for the site
   const noFallback = [];  // failed AND no previous profile: publishing would silently drop them
+  // One pass per player.
   for (const raw of tags) {
     const tag = raw.replace(/^#/, '').toUpperCase();
     try {
@@ -258,6 +297,7 @@ async function main() {
       const p = altProfiles.length ? mergeProfiles(p0, altProfiles.map((x) => x.p)) : p0;
 
       // ---- recent battles ----
+      // Simplify each raw battle into the few fields the site needs.
       const battles = (log.items || []).map((it) => {
         const me = findMe(it, it._alt || tag);
         return {
@@ -278,12 +318,14 @@ async function main() {
       const count = (arr, key) => Object.entries(arr.reduce((m, x) => { if (x[key]) m[x[key]] = (m[x[key]] || 0) + 1; return m; }, {}))
         .map(([k, n]) => ({ name: k, battles: n })).sort((a, b) => b.battles - a.battles);
       const decided = battles.filter((b) => b.result === 'win' || b.result === 'loss');
+      // Current streak: +3 means 3 wins in a row, -2 means 2 losses in a row.
       let streak = 0; // signed: +N win streak, -N loss streak (from the most recent games)
       for (const b of battles) { if (b.result !== 'win' && b.result !== 'loss') continue; const w = b.result === 'win'; if (streak === 0) streak = w ? 1 : -1; else if ((streak > 0) === w) streak += w ? 1 : -1; else break; }
       const wins = decided.filter((b) => b.result === 'win').length;
       const tc = battles.filter((b) => b.trophyChange != null);
 
       // ---- what's missing (by name) ----
+      // Compare the player's brawlers with the full list to find what is missing.
       const owned = new Map((p.brawlers || []).map((b) => [b.id, b]));
       const missingSP = [], missingGadgets = [], missingBrawlers = [], missingIds = [];
       for (const b of all) {
@@ -303,6 +345,7 @@ async function main() {
 
       const prev = prevPlayers.find((q) => q.tag === tag);
       const keepOld = mainLogFailed && prev && prev.recent; // battle log failed: keep the last known recent battles instead of publishing zeros
+      // Everything the website knows about this player is built here.
       players.push({
         tag,
         name: p.name,
@@ -357,6 +400,7 @@ async function main() {
         alts: altProfiles.length ? altProfiles.map((x) => ({ tag: x.tag, name: x.name, trophies: x.trophies, highestTrophies: x.highestTrophies })) : undefined,
       });
       console.log(`OK ${tag} ${p.name}: ${p.trophies} trophies`);
+    // This player failed: reuse their previous data, marked "stale".
     } catch (e) {
       console.error(`FAILED ${tag}: ${e.message}`);
       failed.push(tag); failures.push({ tag, error: String(e.message).slice(0, 200) });
@@ -367,10 +411,12 @@ async function main() {
   }
 
   // A run that would silently drop a player, or republish only old copies, must not be published.
+  // Safety net: exit with an error rather than publish broken or old-only data.
   if (noFallback.length) { console.error(`Unsafe to publish: no previous profile for ${noFallback.join(', ')}. Stopping so the site keeps the last good data.`); process.exit(1); }
   if (!players.some((x) => !x.stale)) { console.error('No player could be refreshed, keeping the old data.'); process.exit(1); }
 
   // ---- extras (all optional: a failure here never breaks the update) ----
+  // Extras: club, current maps (rotation) and leaderboards.
   const clubs = {};
   for (const t of [...new Set(players.map((x) => x.clubTag).filter(Boolean))]) {
     const c = await opt(`/clubs/${encodeURIComponent(t)}`); if (!c) continue;
@@ -400,10 +446,13 @@ async function main() {
   const allBrawlers = all.map((b) => ({ id: b.id, name: b.name }));
 
   // ---- battle store: merge, dedupe, keep BAT_DAYS days ----
+  // Battle archive: the API only returns the last few battles, so we add the new
+  // ones to the saved ones. Key "player + time" removes duplicates.
   const nowMs = process.env.ZTH_NOW ? Date.parse(process.env.ZTH_NOW) : Date.now(); const seen = new Set(); const store = [];
   for (const b of [...newBattles, ...oldBattles]) { const k = b.g + b.t; if (seen.has(k) || !b.t || nowMs - bDate(b.t).getTime() > BAT_DAYS * 864e5) continue; seen.add(k); store.push(b); }
   store.sort((a, z) => bDate(a.t) - bDate(z.t));
   const tracked = store.length ? store[0].t : null;
+  // Stats computed from that archive.
   const team = { maps: mapStats(store).slice(0, 40) };
   for (const pl of players) {
     const mine = store.filter((b) => b.g === pl.tag);
@@ -429,6 +478,7 @@ async function main() {
     pl.mapsLadder = mapStats(mine.filter((b) => isLadder(b.ty))).slice(0, 40);
   }
   // persist monthly win rate so it survives beyond the 60-day battle window
+  // Monthly win rates are saved separately so they outlive the 60-day archive.
   const wrOld = await loadStore(WR_URL, 'points', 'WINRATE_FILE');
   const wrMap = new Map(wrOld.map((x) => [x.k, x.p]));
   const monthsNow = {};
@@ -437,6 +487,7 @@ async function main() {
   const wrPoints = [...wrMap.entries()].map(([k, pp]) => ({ k, p: pp })).sort((a, z) => a.k < z.k ? -1 : 1).slice(-24);
   for (const pl of players) pl.wrLog.month = wrPoints.map((x) => ({ k: x.k, ...(x.p[pl.tag] || { rw: 0, rl: 0, lw: 0, ll: 0 }) })).filter((mb) => mb.rw + mb.rl + mb.lw + mb.ll > 0);
 
+  // Write the result files.
   const out = { updatedAt: new Date().toISOString(), players, failed, failures, partial: failed.length > 0 || undefined, clubs, rotation, boards, brawlerBoards, allBrawlers, team, tracked };
   await mkdir(OUT.replace(/\/[^/]+$/, ''), { recursive: true });
   await writeFile(OUT, JSON.stringify(out, null, 1));
@@ -450,6 +501,7 @@ async function main() {
   await writeFile(OUT, JSON.stringify(out, null, 1));
   await writeFile(BAT_OUT, JSON.stringify({ updatedAt: out.updatedAt, battles: store }));
   console.log(`Battles: ${store.length} saved (${newBattles.length} in this run's logs)`);
+  // Discord messages (see notify.mjs). A failure there never stops the update.
   try { await notify(out, points); } catch (e) { console.warn('notify failed (ignored): ' + e.message); }
   await writeFile(HIST_OUT, JSON.stringify({ updatedAt: out.updatedAt, points }));
   await writeFile(WR_OUT, JSON.stringify({ updatedAt: out.updatedAt, points: wrPoints }));

@@ -1,3 +1,4 @@
+// Checks that files agree with each other (versions, cached file list, validator).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
