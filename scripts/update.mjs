@@ -227,6 +227,13 @@ async function main() {
   const newBattles = [];
   const { players: tags, alts: altCfg = {} } = JSON.parse(await readFile('players.json', 'utf8'));
   const normTag = (t) => t.replace(/^#/, '').toUpperCase();
+  // secondary accounts that were merged in the last published data but are no longer in players.json
+  const removedAlts = {};
+  for (const q of prevPlayers) {
+    const kept = (altCfg[q.tag] || altCfg['#' + q.tag] || []).map(normTag);
+    const gone = (q.alts || []).filter((a) => !kept.includes(a.tag));
+    if (gone.length) removedAlts[q.tag] = gone;
+  }
   const catalog = await api('/brawlers?limit=200');
   const all = catalog.items || [];
   const totalSP = all.reduce((s, b) => s + (b.starPowers || []).length, 0);
@@ -302,7 +309,7 @@ async function main() {
       for (const [k, v] of Object.entries(p)) if (/rank/i.test(k) && (typeof v === 'number' || typeof v === 'string')) ranked[k] = v;
 
       const prev = prevPlayers.find((q) => q.tag === tag);
-      const keepOld = mainLogFailed && prev && prev.recent; // battle log failed: keep the last known recent battles instead of publishing zeros
+      const keepOld = mainLogFailed && prev && prev.recent && !removedAlts[tag]; // battle log failed: keep the last known recent battles instead of publishing zeros
       players.push({
         tag,
         name: p.name,
@@ -399,9 +406,25 @@ async function main() {
   players.forEach((pl) => pl.chBrawlers && pl.chBrawlers.sort((a, z) => a.rank - z.rank));
   const allBrawlers = all.map((b) => ({ id: b.id, name: b.name }));
 
+  // ---- un-merge removed secondary accounts (happens once: the next run no longer lists them) ----
+  const notTheirs = new Set(); // "player + time" of saved battles that came from a removed account
+  for (const pl of players) {
+    const gone = !pl.stale && removedAlts[pl.tag];
+    if (!gone) continue;
+    for (const a of gone) {
+      // saved battles don't say which account they came from: only those still in its battle log can be found
+      try { for (const it of (await api(`/players/${enc(a.tag)}/battlelog`)).items || []) notTheirs.add(pl.tag + it.battleTime); }
+      catch (e) { if (!e.permanent) throw e; console.warn(`removed account ${a.tag}: ${e.message}`); }
+    }
+    // history points flagged m include the removed account's trophies: take them out
+    const extra = gone.reduce((t, a) => t + (a.trophies || 0), 0);
+    for (const q of history) { const e = q.p && q.p[pl.tag]; if (e && e.m && typeof e.tr === 'number') { e.tr -= extra; if (!pl.alts) delete e.m; } }
+    console.log(`Un-merged ${gone.map((a) => a.tag).join(', ')} from ${pl.tag} (-${extra} trophies in history)`);
+  }
+
   // ---- battle store: merge, dedupe, keep BAT_DAYS days ----
   const nowMs = process.env.ZTH_NOW ? Date.parse(process.env.ZTH_NOW) : Date.now(); const seen = new Set(); const store = [];
-  for (const b of [...newBattles, ...oldBattles]) { const k = b.g + b.t; if (seen.has(k) || !b.t || nowMs - bDate(b.t).getTime() > BAT_DAYS * 864e5) continue; seen.add(k); store.push(b); }
+  for (const b of [...newBattles, ...oldBattles]) { const k = b.g + b.t; if (notTheirs.has(k) || seen.has(k) || !b.t || nowMs - bDate(b.t).getTime() > BAT_DAYS * 864e5) continue; seen.add(k); store.push(b); }
   store.sort((a, z) => bDate(a.t) - bDate(z.t));
   const tracked = store.length ? store[0].t : null;
   const team = { maps: mapStats(store).slice(0, 40) };
