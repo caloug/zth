@@ -109,3 +109,16 @@ test('15/14. Swiss days and hours around midnight and both DST changes, whatever
   const p = r.data.players[0]; assert.equal(p.playHours[0], 1); assert.equal(p.playHours[1], 1); assert.equal(p.playHours[3], 1); assert.equal(p.playHours[2], 0, 'hour 02 does not exist on the spring change');
   assert.equal(p.week.days, 1, 'week day count uses Zurich days');
 });
+
+test('removing a secondary account un-merges its trophies and recent battles', async () => {
+  const api = await fakeApi();
+  const prev = { ...prevData, players: [prevPlayer('AAA111', { alts: [{ tag: 'ALT999', trophies: 300 }] }), prevPlayer('BBB222')] };
+  const at = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+  const prevHistory = { points: [{ t: at(3), p: { AAA111: { tr: 1300, m: 1 }, BBB222: { tr: 1000 } } }] };
+  const prevBattles = { battles: [{ g: 'AAA111', t: '20261126T200837.000Z', r: 'win' }, { g: 'AAA111', t: at(5), r: 'win' }] };
+  const r = await runUpdate({ api: api.url, prevData: prev, prevHistory, prevBattles, env: { ZTH_NOW: at(0) } }); api.close();
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(r.history.points[0].p.AAA111, { tr: 1000 });
+  assert.equal(r.data.players[0].alts, undefined);
+  assert.ok(api.hits.includes('/players/#ALT999/battlelog'));
+});
