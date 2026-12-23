@@ -86,7 +86,7 @@
   const img = (src, cls, alt) => { const i = el('img', cls); i.src = src; i.alt = alt || ''; i.loading = 'lazy'; i.decoding = 'async'; i.onerror = () => { i.style.visibility = 'hidden'; }; return i; };
 
   // Photos perso (facultatives) pour la page d'accueil, uniquement pour les joueurs qui ont dit oui — sinon icône de jeu.
-  const SQUAD_PHOTO = { 'RRLRRLYG9': 'photos/xuli.jpg', '8JL8YC98': 'photos/ca.jpg', 'GR0RVJ0CG': 'photos/matt.jpg' };
+  const SQUAD_PHOTO = { 'RRLRRLYG9': 'photos/xuli.jpg', 'QQQ2RYLP0': 'photos/ca.jpg', 'GR0RVJ0CG': 'photos/matt.jpg' };
   const MODE_ID = { gemGrab: 0, heist: 2, bounty: 3, brawlBall: 5, soloShowdown: 6, bigGame: 7, roboRumble: 8, duoShowdown: 9, bossFight: 10, siege: 11, hotZone: 17, knockout: 20, duels: 24, wipeout: 25, payload: 26, hunters: 35, trioShowdown: 38 };
   const modeId = (m) => MODE_ID[m];
   const ROLES = { president: 'Président', vicePresident: 'Vice-président', senior: 'Senior', member: 'Membre' };
@@ -1772,7 +1772,7 @@
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
   // Version number. Change it here AND in sw.js at each release (a test checks it).
-  const BUILD = 'v51';
+  const BUILD = 'v52';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

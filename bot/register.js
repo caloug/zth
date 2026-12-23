@@ -7,7 +7,7 @@ if (!TOKEN) { console.error('Set DISCORD_BOT_TOKEN (PowerShell: $env:DISCORD_BOT
 // The players offered in the command menus. If an account changes in players.json,
 // change it here too and run this file again.
 const players = [
-  { name: 'C.A', value: '8JL8YC98' },
+  { name: 'C.A', value: 'QQQ2RYLP0' },
   { name: 'ZTH|Matt', value: 'GR0RVJ0CG' },
   { name: 'ZTH|xuli_8', value: 'RRLRRLYG9' },
 ];

@@ -2,7 +2,7 @@
 // - BUILD must equal BUILD in assets/js/app.js (a test checks it). Changing it replaces the app shell on the next visit.
 // - Shell cache (zth-shell-<BUILD>) is replaced at every build. Data cache (zth-data) is KEPT across builds so the last good
 //   statistics stay available offline. JSON is keyed WITHOUT the ?t= timestamp the page adds, so there is one entry per file.
-const BUILD = 'v51';
+const BUILD = 'v52';
 // A "service worker" is a script the browser keeps between the site and the
 // internet. It makes the site load fast and still work offline.
 // The "shell" is the list of files that make up the app itself.
