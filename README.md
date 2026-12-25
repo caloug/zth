@@ -65,7 +65,7 @@ If the run is red: click it → **Fetch stats** step. "Access denied" means the 
 Edit `players.json` (on GitHub: open the file → ✏️ pencil → edit → **Commit changes**):
 
 ```json
-{ "players": ["8JL8YC98", "QQQ2RYLP0", "GR0RVJ0CG", "RRLRRLYG9", "NEWTAG"] }
+{ "players": ["8JL8YC98", "GR0RVJ0CG", "RRLRRLYG9", "NEWTAG"] }
 ```
 
 Tags without `#`. The site updates within ~5 minutes.
