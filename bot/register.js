@@ -5,7 +5,8 @@ const APP = process.env.DISCORD_APP_ID || '1574075870379778159', TOKEN = process
 if (!TOKEN) { console.error('Set DISCORD_BOT_TOKEN (PowerShell: $env:DISCORD_BOT_TOKEN="...")'); process.exit(1); }
 
 const players = [
-  { name: 'C.A', value: 'QQQ2RYLP0' },
+  { name: 'C.A', value: '8JL8YC98' },
+  { name: 'C.A (2e compte)', value: 'QQQ2RYLP0' },
   { name: 'ZTH|Matt', value: 'GR0RVJ0CG' },
   { name: 'ZTH|xuli_8', value: 'RRLRRLYG9' },
 ];

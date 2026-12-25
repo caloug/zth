@@ -456,7 +456,7 @@ async function main() {
   const wrMap = new Map(wrOld.map((x) => [x.k, x.p]));
   const monthsNow = {};
   for (const pl of players) for (const mb of pl.wrLog.month) { (monthsNow[mb.k] ||= {})[pl.tag] = { rw: mb.rw, rl: mb.rl, lw: mb.lw, ll: mb.ll }; }
-  for (const k in monthsNow) wrMap.set(k, monthsNow[k]);
+  for (const k in monthsNow) wrMap.set(k, { ...wrMap.get(k), ...monthsNow[k] }); // garde les joueurs retirés
   const wrPoints = [...wrMap.entries()].map(([k, pp]) => ({ k, p: pp })).sort((a, z) => a.k < z.k ? -1 : 1).slice(-24);
   for (const pl of players) pl.wrLog.month = wrPoints.map((x) => ({ k: x.k, ...(x.p[pl.tag] || { rw: 0, rl: 0, lw: 0, ll: 0 }) })).filter((mb) => mb.rw + mb.rl + mb.lw + mb.ll > 0);
 
