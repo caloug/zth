@@ -26,15 +26,32 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v6
+      # Le programme Rust n'est recompilé que si son code change.
+      - name: Restore the compiled updater
+        id: bin
+        uses: actions/cache@v5
+        with:
+          path: updater/target/release/zth-updater
+          key: updater-${{ runner.os }}-${{ hashFiles('updater/Cargo.toml', 'updater/Cargo.lock', 'updater/src/**') }}
+
+      - name: Build the updater
+        if: steps.bin.outputs.cache-hit != 'true'
+        run: cargo build --release --locked --manifest-path updater/Cargo.toml
+
+      # Tests seulement quand le code change (ils ralentiraient chaque mise à jour de 5 minutes).
+      - if: github.event_name == 'push'
+        uses: actions/setup-node@v6
         with:
           node-version: 22
 
       - name: Run the tests
+        if: github.event_name == 'push'
+        env:
+          UPDATER_BIN: updater/target/release/zth-updater
         run: node --test "tests/*.test.mjs"
 
       # Restaure la copie que CE workflow a lui-même publiée au run précédent, pour que
-      # update.mjs n'ait plus besoin de retélécharger data/history/battles.json depuis
+      # le programme n'ait plus besoin de retélécharger data/history/battles.json depuis
       # caloug.github.io (ce qui donnait parfois une réponse tronquée juste après un déploiement).
       - name: Restore last published data (skip the live CDN round-trip)
         uses: actions/cache@v5
@@ -50,10 +67,10 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           BOT_CONFIG_URL: ${{ vars.BOT_CONFIG_URL }}
           STORE_CACHE_DIR: .store-cache
-        run: node scripts/update.mjs
+        run: updater/target/release/zth-updater
 
       - name: Validate the generated JSON (a failure here stops the deployment)
-        run: node scripts/validate.mjs site
+        run: updater/target/release/zth-updater validate site
 
       - name: Save this run's data for the cache (next run reads it instead of the CDN)
         if: always()

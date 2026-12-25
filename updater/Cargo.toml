@@ -1,0 +1,18 @@
+[package]
+name = "zth-updater"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+chrono = "0.4"
+chrono-tz = "0.10"
+futures = "0.3"
+serde = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "fs", "sync"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

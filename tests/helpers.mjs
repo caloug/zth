@@ -47,7 +47,9 @@ export async function runUpdate({ api, players = ['AAA111', 'BBB222'], prevData,
   const e = { ...process.env, BS_API_KEY: 'test-key-not-secret', BS_API_BASE: api, OUT_FILE: join(dir, 'site/data.json'), BS_BACKOFF_MS: '1', STORE_BACKOFF_MS: '1', BS_TIMEOUT_MS: '2000',
     DATA_FILE: files['prev-data.json'] || join(dir, 'none1'), BATTLES_FILE: files['prev-battles.json'] || join(dir, 'none2'), HISTORY_FILE: files['prev-history.json'] || join(dir, 'none3'), WINRATE_FILE: files['prev-wr.json'],
     DISCORD_WEBHOOK: '', BOT_CONFIG_URL: '', ...env };
-  const child = spawn(process.execPath, [join(ROOT, 'scripts/update.mjs')], { cwd: dir, env: e });
+  // UPDATER_BIN = le binaire Rust ; sinon l'ancienne version Node
+  const bin = e.UPDATER_BIN && resolve(ROOT, e.UPDATER_BIN);
+  const child = bin ? spawn(bin, [], { cwd: dir, env: e }) : spawn(process.execPath, [join(ROOT, 'scripts/update.mjs')], { cwd: dir, env: e });
   let out = '', err = ''; child.stdout.on('data', (d) => out += d); child.stderr.on('data', (d) => err += d);
   const code = await new Promise((ok) => child.on('close', ok));
   const read = async (f) => { try { return JSON.parse(await readFile(join(dir, 'site', f), 'utf8')); } catch (_) { return null; } };

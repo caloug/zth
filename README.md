@@ -5,7 +5,8 @@ A GitHub Action fetches the official Brawl Stars API **every 5 minutes** and rep
 
 ```
 players.json                 ← the player tags (edit to add/remove friends)
-scripts/update.mjs           ← fetches the API and writes site/data.json
+updater/                     ← Rust program that fetches the API and writes site/data.json
+scripts/update.mjs           ← old Node version, kept as the reference for tests/parity.test.mjs
 site/index.html              ← the website (French)
 .github/workflows/update.yml ← runs every 5 minutes and publishes the site
 ```

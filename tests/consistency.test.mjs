@@ -27,13 +27,15 @@ test('every stylesheet/script linked from index.html is precached', async () => 
 test('the workflow no longer uses Node 20 actions', async () => {
   const y = await read('.github/workflows/update.yml');
   assert.ok(!/@v4\b|@v3\b/.test(y.replace(/deploy-pages@v4|upload-pages-artifact@v4/g, '')), 'old action version left'); assert.match(y, /node-version: 22/);
-  assert.match(y, /cancel-in-progress: false/); assert.ok(y.indexOf('validate.mjs') > y.indexOf('update.mjs') && y.indexOf('validate.mjs') < y.indexOf('upload-pages-artifact'));
+  assert.match(y, /cancel-in-progress: false/); const fetchAt = y.search(/run: updater\/target\/release\/zth-updater\n/), checkAt = y.indexOf('zth-updater validate site');
+  assert.ok(fetchAt > 0 && checkAt > fetchAt && checkAt < y.indexOf('upload-pages-artifact'));
 });
 
 const validate = async (files) => {
   const dir = await mkdtemp(join(tmpdir(), 'zth-v-'));
   for (const [k, v] of Object.entries(files)) await writeFile(join(dir, k), typeof v === 'string' ? v : JSON.stringify(v));
-  return spawnSync(process.execPath, [join(ROOT, 'scripts/validate.mjs'), dir], { encoding: 'utf8' });
+  const bin = process.env.UPDATER_BIN;
+  return bin ? spawnSync(join(ROOT, bin), ['validate', dir], { encoding: 'utf8' }) : spawnSync(process.execPath, [join(ROOT, 'scripts/validate.mjs'), dir], { encoding: 'utf8' });
 };
 const goodPlayer = { tag: 'A', name: 'A', trophies: 1, brawlers: [], progress: {}, recent: { list: [], modes: [] } };
 const good = () => ({ 'data.json': { updatedAt: '2026-11-01T00:00:00Z', players: [goodPlayer] }, 'history.json': { updatedAt: '2026-11-01T00:00:00Z', points: [{ t: '2026-11-01T00:00:00Z', p: {} }] }, 'battles.json': { battles: [] }, 'winrate.json': { points: [] } });
