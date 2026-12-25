@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="assets/css/noir.css">
 <!-- app.css : la présentation « application » (menu glissant, barre du bas), chargée en dernier. -->
 <link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/v2.css">
 </head>
 <body class="loading">
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
@@ -199,20 +200,26 @@
     <p class="note" id="wkN"></p>
   </section>
 
-  <div class="seg" id="cSeg" data-tab="combats" data-o="0" role="group" aria-label="Type de combats"><span class="seg-pill" aria-hidden="true"><i></i></span><button type="button" class="on" data-sub="all">Tout</button><button type="button" data-sub="trophy">Trophées</button><button type="button" data-sub="ranked">Ranked</button></div>
-  <section class="card" data-tab="combats" data-o="1">
-    <div class="ghead"><h2 id="batT">Derniers combats</h2><div class="flt" id="batF"></div><button type="button" class="btn rep-btn" id="repBtn">Rapport</button></div>
-    <div class="bl" id="batL"></div>
-    <button class="btn more" id="batMore" hidden>Afficher plus</button>
+  <div class="seg" id="cSeg" data-tab="combats" data-o="0" role="group" aria-label="Type de combats"><span class="seg-pill" aria-hidden="true"><i></i></span><button type="button" class="on" data-sub="all">Tout</button><button type="button" data-sub="trophy">Trophées</button><button type="button" data-sub="ranked">Classé</button></div>
+  <section class="card" id="exCard" data-tab="combats" data-o="1" data-any>
+    <div class="ghead"><h2 id="batT">Combats</h2><button type="button" class="btn rep-btn" id="repBtn">Rapport</button></div>
+    <div class="srch"><input id="exQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher une map ou un brawler…" aria-label="Rechercher une map ou un brawler" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" id="exClear" aria-label="Effacer la recherche" hidden>✕</button></div>
+    <div class="fchips scroll" id="exChips" role="group" aria-label="Filtres"></div>
+    <div class="flt wide" id="exDays"></div>
+    <div class="v2-note" id="exNote" hidden></div>
+    <div class="sts" id="exSum" aria-live="polite"></div>
+    <div class="bl v2-body" id="batL"></div>
+    <button class="btn more" id="batMore" type="button" hidden>Afficher plus</button>
+    <p class="note" id="exOther" hidden></p>
   </section>
 
-  <section class="card" data-tab="combats" data-o="2">
-    <div class="ghead"><h2 id="mpT">Taux de victoire par map</h2>
-      <div class="ctl" style="margin:0"><div class="flt" id="mpScope"></div><select id="mpS" aria-label="Trier les maps"><option value="n">Plus jouées</option><option value="best">Meilleur %</option><option value="worst">Pire %</option></select></div></div>
-    <div id="mpL"></div>
-    <div id="mpWorst"></div>
-    <button class="btn more" id="mpMore" hidden>Afficher plus</button>
-    <p class="note" id="mpN"></p>
+  <section class="card" id="mxCard" data-tab="combats" data-o="2" data-any>
+    <div class="ghead"><h2 id="mxT">Performance par map</h2></div>
+    <div class="flt wide" id="mxKind"></div>
+    <div class="srch duo"><input id="mxQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher une map…" aria-label="Rechercher une map" autocomplete="off" autocorrect="off" spellcheck="false"><select id="mxS" aria-label="Trier les maps"><option value="n">Plus jouées</option><option value="best">Meilleur taux</option><option value="worst">Pire taux</option></select></div>
+    <div class="v2-body" id="mxL"></div>
+    <button class="btn more" id="mxMore" type="button" hidden>Afficher plus</button>
+    <p class="note" id="mxN"></p>
   </section>
 
   <section class="card" id="evCard" data-tab="combats" data-o="3" hidden>
@@ -358,13 +365,10 @@
     <div class="chart" id="gWR"></div><div class="legend" id="gWRL"></div>
     <p class="note">Classé = parties Classé (pick & ban). Trophées = parties normales (ladder). Calculé à partir des combats archivés au cours des 60 derniers jours (les graphes jour / semaine / mois gardent un historique plus long).</p>
   </section>
-  <section class="card" data-tab="combats" data-o="7"><h2 id="mbT">Meilleur brawler par map</h2><div id="mapBr"></div><p class="note">Le brawler avec lequel ce joueur gagne le plus sur chaque map (min. 3 combats). Sous 10 combats, c'est une tendance provisoire : un échantillon limité ne prouve rien. Le nombre de combats est toujours affiché.</p></section>
   <section class="card" data-tab="combats" data-sub="trophy" data-o="101"><h2>Calendrier — Trophées</h2><div id="calLad"></div><p class="note">Chaque jour coloré selon ton taux de victoire en parties normales (vert ≥ 50%, rouge < 50%). Touche un jour pour le détail.</p></section>
   <section class="card" data-tab="combats" data-sub="trophy" data-o="102"><div class="ghead"><h2>Taux de victoire — Trophées</h2><div class="flt" id="wrViewLad"></div></div><div class="chart" id="gWRlad"></div></section>
-  <section class="card" data-tab="combats" data-sub="trophy" data-o="104"><h2>Maps — Trophées</h2><div id="mpLad"></div></section>
-  <section class="card" data-tab="combats" data-sub="ranked" data-o="201"><h2>Calendrier — Ranked</h2><div id="calRk"></div><p class="note">Chaque jour coloré selon ton taux de victoire en Classé (vert ≥ 50%, rouge < 50%). Touche un jour pour le détail.</p></section>
+  <section class="card" data-tab="combats" data-sub="ranked" data-o="201"><h2>Calendrier — Classé</h2><div id="calRk"></div><p class="note">Chaque jour coloré selon ton taux de victoire en Classé (vert ≥ 50%, rouge < 50%). Touche un jour pour le détail.</p></section>
   <section class="card" data-tab="combats" data-sub="ranked" data-o="202"><div class="ghead"><h2>Taux de victoire — Classé</h2><div class="flt" id="wrViewRk"></div></div><div class="chart" id="gWRrk"></div></section>
-  <section class="card" data-tab="combats" data-sub="ranked" data-o="204"><h2>Maps — Classé</h2><div id="mpRk"></div></section>
   <section class="card" data-tab="equipe" data-o="7">
     <h2>Comparer les joueurs</h2>
     <div class="tablewrap"><table>
@@ -403,6 +407,8 @@
   </div>
 </div>
 <script src="assets/js/fx.js"></script>
+<script src="assets/js/stats.js"></script>
+<script src="assets/js/v2.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

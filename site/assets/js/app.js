@@ -80,7 +80,7 @@
   // Brawl Stars' API has no real "online" flag, so the most recent battle is used as "last seen".
   const seen = (s) => { if (!s) return { cls: 'off', label: 'Pas de partie récente' }; const m = Math.floor((Date.now() - battleDate(s)) / 6e4); const cls = m < 30 ? 'on' : m < 1440 ? 'idle' : 'off'; return { cls, label: 'Dernier combat ' + (m < 3 ? 'à l\'instant' : ago(s)) }; };
   const TYPES = { soloRanked: ['Classé', 'rk2'], teamRanked: ['Classé', 'rk2'], ranked: ['Trophées', ''], friendly: ['Amical', ''], challenge: ['Défi', ''], tournament: ['Tournoi', ''], championshipChallenge: ['Championnat', 'rk2'] };
-  let batFilter = 'all', batAll = false, bgSort = 'tr', bgAll = false, mpSort = 'n', mpScope = 'me', mpAll = false, wrView = 'week';
+  let bgSort = 'tr', bgAll = false, wrView = 'week';
   const DDay = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', weekday: 'long', day: 'numeric', month: 'long' });
 
   let data = null;
@@ -226,18 +226,9 @@
     const r = el('div', 'r', sd && b.rank ? 'Top ' + b.rank : res === 'win' ? 'Victoire' : res === 'loss' ? 'Défaite' : 'Égalité');
     r.style.color = res === 'win' ? 'var(--ok)' : res === 'loss' ? 'var(--bad)' : 'var(--muted)';
     r.append(el('small', null, (b.trophyChange != null ? (b.trophyChange >= 0 ? '+' : '') + b.trophyChange + ' 🏆 · ' : '') + ago(b.time))); row.append(r);
-    row.dataset.b = JSON.stringify({ time: b.time, mode: b.mode, modeId: b.modeId, map: b.map, type: b.type, result: b.result, rank: b.rank, trophyChange: b.trophyChange, brawler: b.brawler, brawlerId: b.brawlerId });
+    row.dataset.b = JSON.stringify({ time: b.time, mode: b.mode, modeId: b.modeId, map: b.map, type: b.type, result: b.result, rank: b.rank, trophyChange: b.trophyChange, brawler: b.brawler, brawlerId: b.brawlerId, mapId: b.mapId });
     row.tabIndex = 0; row.setAttribute('role', 'button'); row.setAttribute('aria-label', 'Détail du combat : ' + (b.map || mode(b.mode || 'unknown')));
     return row;
-  }
-  // Une ligne "winrate par map" : barre de progression colorée selon le taux (vert ≥ 55 %, rouge < 45 %, jaune entre les deux).
-  function mapRowEl(m) {
-    const r = el('div', 'mp'); const ic = el('div', 'mp-i'); if (m.mapId) ic.append(img(IMG.map(m.mapId), 'mm', m.map)); if (m.modeId != null) ic.append(img(IMG.mode(m.modeId), 'mo', ''));
-    const n = el('div', 'mp-n'); n.append(el('b', null, m.map || '—'), el('small', null, mode(m.mode || 'unknown') + ' · ' + m.n + ' combat' + (m.n > 1 ? 's' : '')));
-    const col = m.wr == null ? 'var(--muted)' : m.wr >= 55 ? 'var(--ok)' : m.wr < 45 ? 'var(--bad)' : 'var(--y)';
-    const t = el('div', 'track'); const f = el('div', 'fill'); f.style.width = (m.wr || 0) + '%'; f.style.background = col; t.append(f);
-    const v = el('div', 'mp-v', m.wr == null ? '—' : m.wr + ' %'); v.style.color = col; v.append(el('small', null, `${m.w} V · ${m.l} D`));
-    r.append(ic, n, t, v); return r;
   }
   const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   // Mini calendrier du mois en cours, une pastille verte/rouge par jour selon le winrate de ce jour-là
@@ -260,16 +251,8 @@
     }
     box.append(grid);
   }
-  // Remplit les sous-onglets "Trophées" et "Classé" de la page Combats : calendrier, derniers combats et maps,
-  // une fois pour chaque type (ladder/ranked), sur le joueur sélectionné.
-  function renderTypeTabs(p) {
-    renderCal('calLad', p, 'ladder'); renderCal('calRk', p, 'ranked');
-    const listFor = (type) => [...((p.recent && p.recent.list) || [])].reverse().filter((b) => type === 'ranked' ? (b.type === 'soloRanked' || b.type === 'teamRanked') : b.type === 'ranked');
-    const fillBat = (boxId, type) => { const bl = $(boxId); if (!bl) return; bl.replaceChildren(); const l = listFor(type); if (!l.length) bl.append(el('div', 'empty', 'Aucun combat ' + (type === 'ranked' ? 'classé' : 'trophées') + ' récent enregistré.')); l.slice(0, 25).forEach((b) => bl.append(battleRowEl(b))); };
-    fillBat('batLad', 'ladder'); fillBat('batRk', 'ranked');
-    const fillMaps = (boxId, arr) => { const ml = $(boxId); if (!ml) return; ml.replaceChildren(); const maps = (arr || []).filter((m) => m.wr != null).slice(0, 15); if (!maps.length) ml.append(el('div', 'empty', 'Pas encore assez de combats par map (3 minimum avec un même brawler).')); maps.forEach((m) => ml.append(mapRowEl(m))); };
-    fillMaps('mpLad', p.mapsLadder); fillMaps('mpRk', p.mapsRanked);
-  }
+  // Les calendriers des sous-onglets « Trophées » et « Classé » (les combats et les maps sont dans v2.js).
+  function renderTypeTabs(p) { renderCal('calLad', p, 'ladder'); renderCal('calRk', p, 'ranked'); }
   function renderExtras(p, ps) {
     // ---- weekly summary (whole team, last 7 days) ----
     const wks = ps.filter((x) => x.week);
@@ -300,20 +283,6 @@
       $('wkN').textContent = '7 derniers jours.' + (since && Date.now() - since < 7 * 864e5 ? ` Les combats sont enregistrés depuis ${DDay.format(since)} : le résumé se complète jour après jour.` : '');
     }
 
-    // ---- win rate per map ----
-    const scopes = [['me', p.name], ['team', 'Équipe']];
-    $('mpScope').replaceChildren(...scopes.map(([k, lab]) => { const b = el('button', null, lab); b.type = 'button'; b.setAttribute('aria-pressed', mpScope === k); b.onclick = () => { mpScope = k; mpAll = false; renderExtras(p, ps); }; return b; }));
-    $('mpS').value = mpSort; $('mpS').onchange = (e) => { mpSort = e.target.value; mpAll = false; renderExtras(p, ps); };
-    let maps = [...((mpScope === 'team' ? data.team && data.team.maps : p.maps) || [])];
-    if (mpSort !== 'n') maps = maps.filter((m) => m.w + m.l >= 3).sort((a, b) => mpSort === 'best' ? b.wr - a.wr || b.n - a.n : a.wr - b.wr || b.n - a.n);
-    const ml = $('mpL'); ml.replaceChildren();
-    if (!maps.length) ml.append(el('div', 'empty', mpSort === 'n' ? 'Pas encore de combats enregistrés.' : 'Il faut au moins 3 combats sur une map pour la classer. Revenez plus tard !'));
-    maps.slice(0, mpAll ? 40 : 10).forEach((m) => ml.append(mapRowEl(m)));
-    const mm = $('mpMore'); mm.hidden = mpAll || maps.length <= 10; mm.textContent = `Afficher les ${Math.min(40, maps.length)} maps`; mm.onclick = () => { mpAll = true; renderExtras(p, ps); };
-    $('mpN').textContent = (mpScope === 'team' ? 'Toute l’équipe' : p.name) + (data.tracked ? ` · combats enregistrés depuis ${DDay.format(battleDate(data.tracked))}` : '') + '. Au Survivant, une victoire = finir dans la première moitié.';
-    const worst = (p.maps || []).filter((m) => m.wr != null && m.w + m.l >= 3).sort((a, b) => a.wr - b.wr || b.n - a.n)[0];
-    const mw = $('mpWorst'); mw.textContent = worst ? `😤 Bête noire de ${p.name} : ${worst.map} — ${worst.wr}% sur ${worst.n} combats` : '';
-    mw.style.cssText = worst ? 'margin-top:10px;font-weight:700;color:var(--bad)' : '';
     const rc = $('records'); rc.replaceChildren();
     const nameOf = (tag) => (ps.find((x) => x.tag === tag) || {}).name || tag;
     const recAward = (e, t, who, v) => { if (!who) return; const a = el('div', 'award'); a.append(el('div', 'e', e), el('div', 't', t), el('div', 'n', who), el('div', 'v', v)); rc.append(a); };
@@ -328,16 +297,6 @@
     if (hr) recAward('⚔️', 'Plus haut rang atteint', hr.name, rankTier(hr.ranked.highestAllTimeRankedRank).name);
     const hotS = ps.filter((x) => x.currentStreak >= 2).sort((a, b) => b.currentStreak - a.currentStreak)[0];
     if (hotS) recAward('⚡', 'En feu en ce moment', hotS.name, hotS.currentStreak + " victoires d'affilée");
-    // best brawler per map (selected player)
-    $('mbT').textContent = '🎯 Meilleur brawler par map · ' + p.name;
-    const mb = $('mapBr'); mb.replaceChildren(); const mbl = p.mapBrawler || [];
-    if (!mbl.length) mb.append(el('div', 'empty', 'Pas encore assez de combats enregistrés par map.'));
-    mbl.forEach((m) => { const r = el('div', 'mb-row');
-      const ic = el('div', 'mp-i'); if (m.mapId) ic.append(img(IMG.map(m.mapId), 'mm', '')); if (m.modeId != null) ic.append(img(IMG.mode(m.modeId), 'mo', ''));
-      const n = el('div', 'mp-n'); n.append(el('b', null, m.map || '—'), el('small', null, mode(m.mode || 'unknown')));
-      const br = el('div', 'mb-br'); if (m.brawlerId) br.append(img(IMG.brawler(m.brawlerId), null, m.brawler)); br.append(el('span', null, m.brawler));
-      const v = el('div', 'mp-v'); v.textContent = m.wr + ' %'; v.style.color = m.wr >= 55 ? 'var(--ok)' : m.wr < 45 ? 'var(--bad)' : 'var(--y)'; v.append(el('small', null, m.games + ' combats' + (m.games < 10 ? ' · tendance provisoire' : '')));
-      r.append(ic, n, br, v); mb.append(r); });
     // weekly podium
     const pod = $('podium'); pod.replaceChildren();
     const wk = ps.filter((x) => x.week).map((x) => ({ x, t: x.week.trophies })).sort((a, b) => b.t - a.t);
@@ -345,17 +304,6 @@
     if (!wk.length) pod.append(el('div', 'empty', 'Pas encore de données cette semaine.'));
     wk.slice(0, 3).forEach((e, i) => { const r = el('div', 'pod-row'); r.dataset.k = e.x.tag; r.append(el('span', 'pod-m', medal[i] || '•')); if (e.x.icon) r.append(img(IMG.icon(e.x.icon), null, '')); else r.append(el('span')); r.append(el('b', null, e.x.name)); const v = el('span', 'pod-v', (e.t >= 0 ? '+' : '') + F(e.t) + ' 🏆'); v.style.color = e.t >= 0 ? 'var(--ok)' : 'var(--bad)'; r.append(v); pod.append(r); });
     renderTypeTabs(p);
-
-    // recent battles
-    $('batT').textContent = '🕹️ Derniers combats · ' + p.name;
-    const list = [...((p.recent && p.recent.list) || [])].reverse(); // newest first
-    const counts = { all: list.length, rk: list.filter((b) => (TYPES[b.type] || [])[1] === 'rk2').length, tr: list.filter((b) => b.type === 'ranked').length };
-    const fl = $('batF'); fl.replaceChildren(...[['all', 'Tout'], ['rk', 'Classé'], ['tr', 'Trophées']].map(([k, lab]) => { const b = el('button', null, `${lab} (${counts[k]})`); b.type = 'button'; b.setAttribute('aria-pressed', batFilter === k); b.onclick = () => setSub(k === 'rk' ? 'ranked' : k === 'tr' ? 'trophy' : 'all'); return b; }));
-    const shown = list.filter((b) => batFilter === 'all' || (batFilter === 'rk' ? (TYPES[b.type] || [])[1] === 'rk2' : b.type === 'ranked'));
-    const bl = $('batL'); bl.replaceChildren();
-    if (!shown.length) bl.append(el('div', 'empty', 'Aucun combat de ce type récemment.'));
-    shown.slice(0, batAll ? 25 : 8).forEach((b) => bl.append(battleRowEl(b)));
-    const mo = $('batMore'); mo.hidden = batAll || shown.length <= 8; mo.textContent = `Afficher les ${shown.length} combats`; mo.onclick = () => { batAll = true; renderExtras(p, ps); };
 
     // events
     const evs = (data.rotation || []).filter((e) => battleDate(e.end) > Date.now()).sort((a, b) => (a.slot || 0) - (b.slot || 0));
@@ -523,11 +471,8 @@
     // ---- KPI numbers count up from 0 on open / player switch ----
     o.kpis = () => { if (calm()) return; document.querySelectorAll('.pane[data-pane="overview"] .big').forEach((n) => { const t = n.textContent.trim(); if (!/^\d[\d\s\u00a0\u202f]*$/.test(t) || n.children.length) return; const v = parseInt(t.replace(/\D/g, ''), 10); if (v > 0) tween(n, 0, v, 700, F); }); };
     o.homeBat = () => {
-      const src = document.getElementById('batL');
-      const dst = document.getElementById('batHome'); if (src && dst) { dst.replaceChildren(...[...src.children].slice(0, 3).map((n) => n.cloneNode(true))); document.getElementById('homeBat').hidden = !dst.children.length; }
-      // même activité récente, clonée pour la carte « Derniers combats » de l'écran d'accueil
-      const dst2 = document.getElementById('homeActivity'); const sec2 = document.getElementById('homeActivitySection');
-      if (src && dst2) { dst2.replaceChildren(...[...src.children].slice(0, 3).map((n) => n.cloneNode(true))); if (sec2) sec2.hidden = !dst2.children.length; }
+      const l = [...((player().recent && player().recent.list) || [])].reverse().slice(0, 3);   // les 3 derniers combats, quels que soient les filtres de la section Combats
+      [['batHome', 'homeBat'], ['homeActivity', 'homeActivitySection']].forEach(([box, sec]) => { const d = document.getElementById(box), c = document.getElementById(sec); if (d) d.replaceChildren(...l.map(battleRowEl)); if (c) c.hidden = !l.length; });
     };
     document.addEventListener('click', (e) => { if (e.target.id === 'homeAll') setTab('combats', true); });
     document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#brandHome')) { showHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
@@ -571,13 +516,13 @@
     // ---- head-to-head: players enter from each side, once per comparison ----
     o.vs = () => { const h = document.getElementById('h2h'); if (!h || !h.getBoundingClientRect().height || calm()) return; const sig = [...document.querySelectorAll('#hA, #hB')].map((e) => e.value).join('|') || 'x'; if (h.dataset.vs === sig) return; h.dataset.vs = sig; h.classList.remove('vs-in'); void h.offsetWidth; h.classList.add('vs-in'); setTimeout(() => h.classList.remove('vs-in'), 900); };
     // ---- modal: focus trap, Escape, focus restore ----
-    o.modal = ({ title, body, actions, onClose }) => {
-      let prevFocus = o.ret || document.activeElement; o.ret = null; if (prevFocus && prevFocus.closest && prevFocus.closest('#moreMenu')) prevFocus = document.getElementById('moreBtn'); const back = document.createElement('div'); back.className = 'modal-back'; const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
+    o.modal = ({ title, body, actions, onClose, sheet }) => {
+      let prevFocus = o.ret || document.activeElement; o.ret = null; if (prevFocus && prevFocus.closest && prevFocus.closest('#moreMenu')) prevFocus = document.getElementById('moreBtn'); const back = document.createElement('div'); back.className = 'modal-back' + (sheet ? ' sheet' : ''); const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
       const h = document.createElement('h2'); h.textContent = title; const x = document.createElement('button'); x.type = 'button'; x.className = 'btn modal-x'; x.setAttribute('aria-label', 'Fermer'); x.textContent = '✕';
-      const bar = document.createElement('div'); bar.className = 'modal-act'; (actions || []).forEach((a) => bar.append(a)); m.append(x, h, body, bar); back.append(m); document.body.append(back);
-      const close = () => { document.removeEventListener('keydown', key, true); back.classList.add('out'); setTimeout(() => { back.remove(); if (onClose) onClose(); if (prevFocus && prevFocus.focus) prevFocus.focus(); }, calm() ? 0 : 180); };
+      const bar = document.createElement('div'); bar.className = 'modal-act'; (actions || []).forEach((a) => bar.append(a)); if (!bar.children.length) bar.hidden = true; m.append(x, h, body, bar); back.append(m); document.body.append(back); root.classList.add('md-lock');
+      let gone = false; const close = () => { if (gone) return; gone = true; document.removeEventListener('keydown', key, true); back.classList.add('out'); setTimeout(() => { back.remove(); if (!document.querySelector('.modal-back')) root.classList.remove('md-lock'); if (onClose) onClose(); if (prevFocus && prevFocus.isConnected && prevFocus.focus) prevFocus.focus({ preventScroll: true }); }, calm() ? 0 : 180); };
       const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Tab') { const f = [...m.querySelectorAll('button,a[href],input,select')].filter((n) => !n.disabled); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } };
-      document.addEventListener('keydown', key, true); x.onclick = close; back.addEventListener('click', (e) => { if (e.target === back) close(); }); (actions && actions[0] || x).focus(); return close;
+      document.addEventListener('keydown', key, true); x.onclick = close; back.addEventListener('click', (e) => { if (e.target === back) close(); }); (actions && actions[0] || x).focus({ preventScroll: true }); return close;
     };
     // ---- theme: one short transition on the whole page ----
     o.themeFx = () => { if (calm()) return; root.classList.add('theming'); setTimeout(() => root.classList.remove('theming'), 320); };
@@ -601,10 +546,10 @@
       const done = () => { if (!sp.isConnected) return; if (window.ZFX) ZFX.introUntil = 0; sp.classList.add('out'); setTimeout(() => sp.remove(), 250); };
       sp.addEventListener('click', done); document.addEventListener('keydown', done, { once: true }); setTimeout(() => { if (sp.isConnected) sp.remove(); }, 2700);
     };
-    o.init = () => { applyOff(); o.brand(); setTimeout(() => { o.info(document.getElementById('wrT'), 'Taux calculé sur les combats archivés des 60 derniers jours. Le nombre de victoires et de défaites est toujours affiché à côté.'); o.info(document.getElementById('mbT'), 'Sous 10 combats avec un brawler sur une map, le résultat est une tendance provisoire : trop peu de parties pour conclure.'); o.info(document.querySelector('#podium') && document.querySelector('#podium').closest('section').querySelector('h2'), 'Gain de trophées sur les 7 derniers jours, d\'après l\'historique enregistré par le site.'); }, 0); };
+    o.init = () => { applyOff(); o.brand(); setTimeout(() => { o.info(document.getElementById('wrT'), 'Taux calculé sur les combats archivés des 60 derniers jours. Le nombre de victoires et de défaites est toujours affiché à côté.'); o.info(document.querySelector('#podium') && document.querySelector('#podium').closest('section').querySelector('h2'), 'Gain de trophées sur les 7 derniers jours, d\'après l\'historique enregistré par le site.'); }, 0); };
     return o;
   })();
-  function drawGraphs() { drawGraphsRaw(); try { M.charts(); } catch (_) {} }
+  function drawGraphs() { drawGraphsRaw(); if (V2) V2.draw(); try { M.charts(); } catch (_) {} }
   function drawGraphsRaw() {
     if (!data) return;
     const ps = data.players; const p = player(); const pi = ps.indexOf(p);
@@ -736,7 +681,7 @@
     const order = (data && data.players || []).map((x) => x.tag), dir = Math.sign(order.indexOf(tag) - order.indexOf(prevSel)) || 1;
     document.body.style.setProperty('--dir', dir); document.body.classList.add('swap', 'intro'); clearTimeout(swapT); swapT = setTimeout(() => document.body.classList.remove('swap', 'intro'), 900);
     document.body.classList.add('anim'); clearTimeout(animT); animT = setTimeout(() => document.body.classList.remove('anim'), 800); M.switching = true; try { render(); } catch (e) { M.toast('Erreur d\'affichage', 'bad'); } M.afterRender(true); };
-  let A = null, B = null, animT;
+  let A = null, B = null, animT, V2 = null;
 
   // ---------- theme ----------
   const setTheme = (light) => { M.themeFx(); document.body.classList.toggle('light', light); $('theme').querySelector('.mi-t').textContent = light ? 'Sombre' : 'Clair'; };
@@ -1241,10 +1186,21 @@
   let repArch = null;
   const repBrawler = (s) => String(s || '?').toLowerCase().replace(/(^|[\s.\-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   const repPlural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
-  let repAt = 0, repPend = null;
-  async function repArchive() {
-    if (repArch && Date.now() - repAt < 3 * 6e4) return repArch;
-    if (!repPend) repPend = (async () => { try { const r = await fetch('battles.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const j = await r.json(); repArch = Array.isArray(j.battles) ? j.battles : []; repAt = Date.now(); } } catch (_) {} repPend = null; return repArch || []; })();
+  let repAt = 0, repPend = null, repUpd = null; const repS = { ver: 0, state: 'idle', cached: false };
+  // L'archive des combats : une seule requête à la fois, et la dernière version correcte est gardée si une requête échoue.
+  async function repArchive(force) {
+    if (repArch && !force && Date.now() - repAt < 3 * 6e4) return repArch;
+    if (!repPend) {
+      if (repS.state !== 'ok') repS.state = 'loading';
+      repPend = (async () => {
+        try {
+          const r = await fetchJson('battles.json', 20000); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); if (!j || !Array.isArray(j.battles)) throw new Error('JSON invalide');
+          if (!repArch || j.updatedAt !== repUpd) { repArch = j.battles.filter((b) => b && typeof b === 'object'); repUpd = j.updatedAt; repS.ver++; }
+          repS.state = 'ok'; repS.cached = r.headers.get('x-zth-cache') === '1';
+        } catch (_) { repS.state = 'error'; }
+        repAt = Date.now(); repPend = null; if (V2) V2.draw(); return repArch || [];
+      })();
+    }
     return repPend;
   }
   function repBattles(p, archive) {
@@ -1402,7 +1358,8 @@
     if (b.trophyChange != null) rows.push(['Trophées', (b.trophyChange >= 0 ? '+' : '') + b.trophyChange + ' 🏆']);
     const dl = el('dl', 'bd-grid'); rows.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, v))); wrap.append(dl);
     const ctx = el('div', 'bd-ctx', 'Analyse du contexte…'); wrap.append(ctx); battleContext(b, ctx).catch(() => { ctx.hidden = true; });
-    M.ret = document.activeElement; M.modal({ title: 'Détail du combat', body: wrap, actions: [] });
+    if (V2) V2.battleExtras(b, wrap);
+    M.ret = document.activeElement; V2 ? V2.sheet('Détail du combat', wrap) : M.modal({ title: 'Détail du combat', body: wrap, actions: [] });
   }
   const openRow = (e) => { const r = e.target.closest && e.target.closest('.bt[data-b]'); if (!r) return false; try { openBattle(JSON.parse(r.dataset.b)); } catch (_) {} return true; };
   document.addEventListener('click', openRow);
@@ -1636,6 +1593,8 @@
     if (window.ZFX) ZFX.reveal();
   })();
 
+  if (window.ZV2) V2 = ZV2({ $, el, F, IMG, img, mode, modeId, M, DT, DD, zDay, name: repBrawler, data: () => data, player: () => player(), histKey: () => hist && hist.updatedAt, hist: () => hist, archive: () => ({ list: repArch || [], ver: repS.ver, state: repS.state, cached: repS.cached }),
+    reloadArchive: () => repArchive(true), battleRow: battleRowEl, setTab: (t, u) => setTab(t, u), setSub: (k) => setSub(k), setSel: (t) => setSel(t), lineChart, rankTier });
   M.init();
   let curTab = 'overview';
   const scrolls = {}; let leaveT;
@@ -1705,7 +1664,7 @@
     document.querySelectorAll('#cSeg button').forEach((b) => b.classList.toggle('on', b.dataset.sub === sub));
     $('cSeg').style.setProperty('--i', ['all', 'trophy', 'ranked'].indexOf(sub));
     try { localStorage.setItem('cf-sub', sub); } catch (_) {}
-    batFilter = sub === 'ranked' ? 'rk' : sub === 'trophy' ? 'tr' : 'all'; batAll = false;
+    if (V2) V2.setKind(sub);
     if (data) { try { drawGraphs(); } catch (_) {} try { renderExtras(player(), data.players); } catch (_) {} }
   }
   document.querySelectorAll('#cSeg button').forEach((b) => { b.onclick = () => setSub(b.dataset.sub); });
@@ -1738,7 +1697,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v56';
+  const BUILD = 'v57';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

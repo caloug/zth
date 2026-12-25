@@ -29,16 +29,16 @@ def settle(p, ms=2600): p.wait_for_timeout(ms)
 def name_of(p): return p.evaluate("document.getElementById('hName').textContent")
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch()
+    b = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     # ---- A. normal load, no console errors, deep link ----
-    c = ctx(b, service_workers='block'); p = c.new_page(); errs = []
+    c = ctx(b, service_workers='block'); p = c.new_page(); errs = []; p.clock.set_fixed_time('2026-11-26T12:00:00Z')   # the fixture's battles are from that month
     p.on('pageerror', lambda e: errs.append(str(e))); p.on('console', lambda m: m.type == 'error' and not ignorable(m.text) and errs.append(m.text))
     p.goto(URL + '?p=BBB222#combats'); settle(p)
     check('A1 page renders the selected player from ?p=', 'P_BBB222' in name_of(p), name_of(p))
     check('A2 #combats opens the Combats tab', p.evaluate("(document.querySelector('.pane.on') || {dataset: {}}).dataset.pane") == 'combats')
     check('A3 no JS/console errors', not errs, errs)
     check('A4 error banner hidden on success', p.is_hidden('#loadErr'))
-    p.evaluate("[...document.querySelectorAll('.seg button')].find((b) => /ranked/i.test(b.textContent)).click()"); settle(p, 1200)
+    p.evaluate("[...document.querySelectorAll('.seg button')].find((b) => b.dataset.sub === 'ranked').click()"); settle(p, 1200)
     cal = p.evaluate("(() => { const g = document.querySelector('#calRk .cal-grid'), c = [...g.querySelectorAll('.cal-cell.g')], R = g.parentElement.getBoundingClientRect().right + 1; return { wins: c.length, visible: c.filter((e) => getComputedStyle(e).opacity === '1' && e.getBoundingClientRect().width > 0).length, overflow: [...g.children].filter((e) => e.getBoundingClientRect().right > R).length }; })()")
     check('A5 Ranked calendar: days >= 50% are visible and all 7 columns fit in the card (regressions: .g glyph class, 1fr overflow)', cal['wins'] > 0 and cal['visible'] == cal['wins'] and cal['overflow'] == 0, cal)
     p.evaluate("[...document.querySelectorAll('.seg button')].find((b) => /tout/i.test(b.textContent)).click()"); settle(p, 500)
@@ -53,17 +53,15 @@ with sync_playwright() as pw:
     p.keyboard.press('Escape'); settle(p, 500)
     for vw in (1440, 390):
         p.set_viewport_size({'width': vw, 'height': 900}); settle(p, 500)
-        xs = p.evaluate("[...document.querySelectorAll('#mapBr .mb-br')].map((e) => Math.round(e.getBoundingClientRect().left))")
-        check(f'A8 best brawler per map: brawler column aligned on every row at {vw}px', len(xs) > 1 and len(set(xs)) == 1, xs)
+        xs = p.evaluate("[...document.querySelectorAll('#mxL .mx-h .m')].map((e) => Math.round(e.getBoundingClientRect().left))")
+        check(f'A8 performance per map: names aligned on every row at {vw}px', len(xs) > 1 and len(set(xs)) == 1, xs)
     p.set_viewport_size({'width': 390, 'height': 844}); settle(p, 400)
     def accent(): return p.evaluate("(() => { const v = getComputedStyle(document.body).getPropertyValue('--accent').trim(); const m = v.match(/^#(..)(..)(..)$/); if (!m) return [v, null]; const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [v, Math.round((h * 60 + 360) % 360)]; })()")
     settle(p, 800); a1 = accent()
-    check('A9 theme follows the player icon (blue icon -> blue accent)', a1[1] is not None and 200 <= a1[1] <= 240 and p.evaluate("document.body.dataset.iconTheme") == 'on', a1)
-    p.evaluate("[...document.querySelectorAll('[data-tag], .chip')].find((e) => /AAA111|P_AAA/.test(e.textContent + (e.dataset.tag || ''))).click()"); settle(p, 1500)
-    a2 = accent()
-    check('A10 player without a readable icon falls back to the default red', a2[0].upper() == '#EF233C' and p.evaluate("document.body.dataset.iconTheme") == 'off', a2)
-    p.evaluate("[...document.querySelectorAll('[data-tag], .chip')].find((e) => /BBB222|P_BBB/.test(e.textContent + (e.dataset.tag || ''))).click()"); settle(p, 1500)
-    check('A11 switching back restores the icon colour', 200 <= (accent()[1] or 0) <= 240, accent())
+    check('A9 the accent is the app blue', a1[0].upper() == '#2F7CF6', a1)
+    p.evaluate("[...document.querySelectorAll('.chip')].find((e) => /P_AAA/.test(e.textContent)).click()"); settle(p, 1500)
+    check('A10 the accent stays the same for every player', accent() == a1 and 'P_AAA111' in name_of(p), accent())
+    p.evaluate("[...document.querySelectorAll('.chip')].find((e) => /P_BBB/.test(e.textContent)).click()"); settle(p, 1500)
     # ---- J. navigation back / forward ----
     p.click('.dock-btn[data-go=brawlers]'); settle(p, 600)
     check('J1 tab click updates the hash', p.evaluate('location.hash') == '#brawlers')
@@ -158,8 +156,8 @@ with sync_playwright() as pw:
     # ---- K. responsive: no horizontal overflow on any tab ----
     for (w, h) in ((320, 640), (390, 844), (768, 1024), (1280, 800), (844, 390)):
         cr = b.new_context(viewport={'width': w, 'height': h}, service_workers='block'); r = cr.new_page(); r.goto(URL + '?p=AAA111'); settle(r, 2000)
-        for tab in ('overview', 'combats', 'brawlers', 'equipe', 'tierlist'):
-            r.evaluate(f"document.querySelector('.dock-btn[data-go={tab}]').click()"); r.wait_for_timeout(500)
+        for tab in ('overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings'):
+            r.evaluate(f"document.querySelector('.dr-item[data-nav={tab}]').click()"); r.wait_for_timeout(500)
             sw = r.evaluate('document.documentElement.scrollWidth - innerWidth')
             check(f'K {w}x{h} {tab}: no horizontal overflow', sw <= 1, sw)
         cr.close()
@@ -180,11 +178,10 @@ with sync_playwright() as pw:
     # ---- M. new home screen: cinematic nav + sections ----
     c6 = ctx(b, service_workers='block'); m = c6.new_page(); m.goto(URL); settle(m, 2600)
     check('M1 home screen shows the hero title and team section', m.is_visible('.home-title') and m.is_visible('#homeTeam'))
-    m.click('#homeNavStats'); settle(m, 1200)
-    check('M2 "Statistiques" nav link enters the app on the overview tab', m.is_hidden('#homeScreen') and m.is_visible('.hero') and '#overview' in m.url)
-    m.click('#brandHome'); settle(m, 600)
-    m.click('#homeNavGuides'); settle(m, 1200)
-    check('M3 "Guides" nav link enters the app on the tierlist tab', m.is_hidden('#homeScreen') and '#tierlist' in m.url)
+    m.click('#homeEnter'); settle(m, 1200)
+    check('M2 the main button enters the app on the overview tab', m.is_hidden('#homeScreen') and m.is_visible('.hero') and '#overview' in m.url)
+    m.click('#brandHome'); settle(m, 600); m.click('#menuBtn'); settle(m, 500); m.click('.dr-item[data-nav=tierlist]'); settle(m, 1200)
+    check('M3 "Guides" in the menu enters the app on the guides tab', m.is_hidden('#homeScreen') and '#tierlist' in m.url, m.url)
     c6.close()
     b.close()
 bad = [n for n, ok in results if not ok]
