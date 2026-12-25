@@ -63,3 +63,12 @@ html body .tb-brand { margin-top: 0; margin-bottom: 16px; align-self: center; }
 html body .tb-status { bottom: 10px; line-height: 14px; }
 /* l'animation de la carte joueur passe au bleu */
 html body #heroFx { filter: hue-rotate(225deg) saturate(.85); opacity: .7; }
+/* fondu sous l'en-tête : le contenu qui défile ne se mélange plus au titre */
+html body .topbar::before { content: ""; position: absolute; z-index: -1; left: -20px; right: -20px; top: 0; height: calc(100% + 26px); display: block; opacity: 1; border: 0; pointer-events: none; background: linear-gradient(to bottom, var(--bg) 0, var(--bg) 72%, transparent); }
+/* un titre long passe au-dessus de ses boutons au lieu d'être écrasé */
+@media (max-width: 640px) { html body .pane > .card > .ghead:has(.rng) > h2 { flex: 1 1 100%; } }
+/* plus de violet */
+html body { --purple: var(--accent); }
+html body .wk-cards > * { background: var(--surface2) !important; border-color: transparent; }
+/* MVP : une carte, comme le reste */
+html body .band-red { margin-inline: 0; padding: 26px 20px; border-radius: 24px; }
