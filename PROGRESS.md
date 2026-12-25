@@ -1,6 +1,6 @@
 # ZTH Stats V2 — où on en est
 
-Dernière mise à jour : 25 décembre 2026, version v58.
+Dernière mise à jour : 25 décembre 2026, version v59.
 
 ## Fait
 - **Combats** : explorateur (recherche, map, mode, brawler, 7/30/60 jours, tri), détail en feuille avec les autres joueurs ZTH du match, séances de jeu, évolution entre deux périodes, performance par map × brawler, analyse Classé.
