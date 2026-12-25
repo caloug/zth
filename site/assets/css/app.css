@@ -1,0 +1,65 @@
+/* app.css — présentation « application » : fond noir uni, boutons ronds flottants, menu glissant, petite barre du bas. */
+html body, html body.light { --accent: #2F7CF6 !important; --accent-rgb: 47 124 246 !important; --accent-t: #5A9BFF !important; --accent-press: #1F63CF !important; --pill-a: #2F7CF6; --pill-b: #2F7CF6; --on-accent: #fff !important; }
+html body { --surface: #171719; --surface2: #2A2A2E; --glass: rgba(38, 38, 42, .72); --edge: rgba(255, 255, 255, .09); --panel: #171719; --panel2: #222225; --flat: #222225; --r: 24px; }
+html body.light { --surface: #F4F4F5; --surface2: #E4E4E7; --glass: rgba(255, 255, 255, .8); --edge: rgba(0, 0, 0, .08); --panel: #F4F4F5; --panel2: #EBEBEE; --flat: #EBEBEE; --accent-t: #1F63CF !important; }
+html body .bg-fx, html body .gradient-blur, html body .home-nav, html body .tb-brand::before { display: none; }
+html body .card, html body .intro-card, html body .sq-card { background: var(--surface); border-color: transparent; border-radius: 24px; box-shadow: none; }
+
+/* ---------- barre du haut : boutons flottants, sans bandeau ---------- */
+html body .topbar { top: 0; gap: 10px; margin: -14px -4px 0; padding: calc(10px + env(safe-area-inset-top)) 0 10px; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: linear-gradient(180deg, var(--bg) 35%, transparent); }
+html body .topbar .icon-btn { width: 46px; height: 46px; border-radius: 9999px; border: 1px solid var(--edge); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+html body .tb-actions { display: flex; border-radius: 9999px; border: 1px solid var(--edge); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+html body .tb-actions .icon-btn { width: 50px; height: 44px; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body .tb-actions .menu { background: #232326; }
+html body.light .tb-actions .menu { background: #fff; }
+/* le menu ⋯ est dans la pilule : son flou vient du fond uni, pas d'un second backdrop-filter */
+
+/* ---------- barre du bas ---------- */
+html body .dock { left: 50%; right: auto; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); padding: 5px; border: 1px solid var(--edge); background: var(--glass); box-shadow: 0 16px 40px -18px rgba(0, 0, 0, .8); }
+html body .dock::before { display: none; }
+html body .dock-btn { min-height: 46px; padding: 0; }
+html body .dock-btn .dk-tx { display: none; }
+html body .dock-btn .dk-ic svg { width: 25px; height: 25px; }
+html body .dock-btn.on { color: var(--fg); }
+html body .dock-pill i { inset: 0 3px; background: var(--surface2) !important; border: 0; box-shadow: none; }
+
+/* ---------- menu glissant plein écran ---------- */
+.drawer { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; color: var(--fg); outline: 0; visibility: hidden; opacity: 0;
+  background: rgba(0, 0, 0, .72); -webkit-backdrop-filter: blur(34px) saturate(1.5); backdrop-filter: blur(34px) saturate(1.5); transition: opacity .22s ease, visibility 0s linear .32s; }
+body.light .drawer { background: rgba(255, 255, 255, .8); }
+.drawer.open { visibility: visible; opacity: 1; transition-delay: 0s; }
+.dr-scroll, .dr-foot { transform: translateX(-70px); transition: transform .32s cubic-bezier(.16, 1, .3, 1); }
+.drawer.open .dr-scroll, .drawer.open .dr-foot { transform: none; }
+html.dr-lock { overflow: hidden; }
+.dr-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(22px + env(safe-area-inset-top)) 16px 16px; max-width: 520px; width: 100%; box-sizing: border-box; }
+.dr-nav, .dr-players { display: grid; justify-items: start; }
+.dr-item, .dr-player { appearance: none; border: 0; background: none; color: inherit; cursor: pointer; display: flex; align-items: center; text-align: left; border-radius: 9999px; max-width: 100%; -webkit-tap-highlight-color: transparent; }
+.dr-item { gap: 18px; min-height: 54px; padding: 0 22px 0 12px; font: 600 20px/1.2 var(--font-head); }
+.dr-item svg { width: 26px; height: 26px; flex: none; }
+.dr-h { margin: 28px 12px 8px; font: 600 14px/1 var(--font-head); color: var(--muted); }
+.dr-player { gap: 12px; min-height: 48px; padding: 0 18px 0 12px; font: 500 17px/1.2 var(--font-ui); }
+.dr-player img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.dr-player small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.dr-item[aria-current], .dr-player[aria-current], .dr-item:active, .dr-player:active { background: rgba(127, 127, 140, .2); }
+.dr-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 22px calc(16px + env(safe-area-inset-bottom)); max-width: 520px; width: 100%; box-sizing: border-box; }
+.dr-foot button { appearance: none; border: 0; cursor: pointer; font: 700 16px/1 var(--font-ui); }
+.dr-main { height: 50px; padding: 0 24px; border-radius: 9999px; background: #2F7CF6; color: #fff; }
+.dr-tools { display: flex; border-radius: 9999px; border: 1px solid var(--edge); background: var(--glass); }
+.dr-tools button { display: grid; place-items: center; width: 52px; height: 48px; background: none; color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .drawer, .dr-scroll, .dr-foot { transition: none; } .dr-scroll, .dr-foot { transform: none; } }
+
+/* la grande carte joueur reste sur l'accueil ; le choix du joueur seulement là où il sert */
+body[data-tab]:not([data-tab="overview"]) .hero,
+body[data-tab="tierlist"] .chips, body[data-tab="monde"] .chips, body[data-tab="kings"] .chips { display: none; }
+html body .chip { background: var(--surface); border-color: transparent; }
+html body .chip.on, html body .chip[aria-current="true"] { background: var(--surface2); color: var(--fg); }
+/* « mis à jour » passe sous le nom pour ne plus être coupé */
+html body .topbar { flex-wrap: nowrap; }
+html body .tb-brand { position: relative; align-self: flex-start; margin-top: 7px; }
+html body .tb-status { position: absolute; left: 56px; bottom: 14px; font-size: 11.5px; max-width: calc(100% - 170px); }
+html body .icon-btn:focus-visible { outline-color: var(--accent); }
+html body .tb-brand { margin-top: 0; margin-bottom: 16px; align-self: center; }
+html body .tb-status { bottom: 10px; line-height: 14px; }
+/* l'animation de la carte joueur passe au bleu */
+html body #heroFx { filter: hue-rotate(225deg) saturate(.85); opacity: .7; }

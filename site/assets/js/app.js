@@ -1625,6 +1625,7 @@
     inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); grid.querySelectorAll('a').forEach((a) => { a.style.display = !q || a.dataset.n.includes(q) ? '' : 'none'; }); });
   })();
   const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings'];
+  const DOCK_TABS = ['overview', 'combats', 'brawlers']; // la barre du bas ; les autres sections sont dans le menu (« Plus »)
   window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.ribbons(document.getElementById('heroFx')); ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
   (function layoutTabs() {
     TAB_LIST.forEach((t) => {
@@ -1640,12 +1641,14 @@
   const scrolls = {}; let leaveT;
   function setTab(t, fromUser, nav) {
     if (!TAB_LIST.includes(t)) t = 'overview';
-    const prev = curTab, idx = TAB_LIST.indexOf(t);
+    const prev = curTab;
     if (fromUser) scrolls[curTab] = scrollY;
-    curTab = t; M.onTab(t, fromUser);
+    curTab = t; document.body.dataset.tab = t; M.onTab(t, fromUser);
     // dock : la position de la pastille vient uniquement de l'index
-    const dock = $('tabs'), dp = $('dockPill'); dock.style.setProperty('--i', idx);
-    document.querySelectorAll('.dock-btn').forEach((b) => { const on = b.dataset.go === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    const dock = $('tabs'), dp = $('dockPill'), slot = DOCK_TABS.indexOf(t); dock.style.setProperty('--i', slot < 0 ? DOCK_TABS.length : slot);
+    $('dockMore').classList.toggle('on', slot < 0);
+    document.querySelectorAll('.dr-item').forEach((b) => { if (b.dataset.nav === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    document.querySelectorAll('.dock-btn[data-go]').forEach((b) => { const on = b.dataset.go === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     if (dp && t !== prev && !M.calm()) { dp.classList.remove('go'); void dp.offsetWidth; dp.classList.add('go'); }
     const apply = () => {
       document.querySelectorAll('.pane').forEach((pn) => { pn.classList.remove('leaving'); pn.classList.toggle('on', pn.dataset.pane === t); });
@@ -1659,7 +1662,43 @@
     const old = document.querySelector('.pane.on');
     if (fromUser && t !== prev && old && !M.calm()) { old.classList.add('leaving'); leaveT = setTimeout(apply, 110); } else apply();
   }
-  document.querySelectorAll('.dock-btn').forEach((b) => { b.onclick = () => setTab(b.dataset.go, true); });
+  document.querySelectorAll('.dock-btn[data-go]').forEach((b) => { b.onclick = () => setTab(b.dataset.go, true); });
+
+  // ---------- menu glissant ----------
+  (function drawerNav() {
+    const dr = $('drawer'), btn = $('menuBtn'); let back = null;
+    const isOpen = () => dr.classList.contains('open');
+    const players = () => {
+      const list = $('drPlayers'); list.replaceChildren();
+      ((data && data.players) || []).forEach((x) => {
+        const b = el('button', 'dr-player'); b.type = 'button'; if (x.tag === sel) b.setAttribute('aria-current', 'true');
+        const photo = SQUAD_PHOTO[x.tag]; if (photo || x.icon) b.append(img(photo || IMG.icon(x.icon), null, ''));
+        b.append(el('span', null, x.name), el('small', null, F(x.trophies) + ' 🏆'));
+        b.onclick = () => { close(); enterApp(); setSel(x.tag); setTab('overview', true); scrollTo({ top: 0, behavior: 'instant' }); };
+        list.append(b);
+      });
+    };
+    const open = () => { if (isOpen()) return; back = document.activeElement; players(); dr.classList.add('open'); document.documentElement.classList.add('dr-lock'); btn.setAttribute('aria-expanded', 'true'); setTimeout(() => dr.focus({ preventScroll: true }), 30); };
+    const close = () => { if (!isOpen()) return; dr.classList.remove('open'); document.documentElement.classList.remove('dr-lock'); btn.setAttribute('aria-expanded', 'false'); if (back && back.focus) back.focus({ preventScroll: true }); };
+    btn.onclick = open; $('dockMore').onclick = open; $('drClose').onclick = close;
+    $('drTheme').onclick = (e) => { e.stopPropagation(); $('theme').click(); };
+    $('drHome').onclick = () => { close(); showHome(); scrollTo({ top: 0, behavior: 'instant' }); };
+    $('quickReload').onclick = () => $('reload').click();
+    dr.addEventListener('click', (e) => {
+      const item = e.target.closest('.dr-item');
+      if (item) { close(); enterApp(); setTab(item.dataset.nav, true); }
+      else if (!e.target.closest('button')) close();       // toucher le vide ferme le menu
+    });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    // glisser depuis le bord gauche pour ouvrir, vers la gauche pour fermer
+    let x0 = null, y0 = 0;
+    addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = isOpen() || t.clientX < 28 ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+    addEventListener('touchend', (e) => {
+      if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0; x0 = null;
+      if (Math.abs(dx) < 60 || Math.abs(t.clientY - y0) > Math.abs(dx)) return;
+      if (dx > 0) open(); else close();
+    }, { passive: true });
+  })();
   function setSub(sub) {
     if (!['all', 'trophy', 'ranked'].includes(sub)) sub = 'all';
     const pn = document.querySelector('.pane[data-pane="combats"]'); if (pn) pn.dataset.sub = sub;
@@ -1699,7 +1738,7 @@
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v53';
+  const BUILD = 'v54';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });
