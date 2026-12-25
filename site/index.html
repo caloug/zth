@@ -46,7 +46,7 @@
   <header class="topbar" id="topbar">
     <button class="icon-btn glass" id="menuBtn" type="button" aria-label="Ouvrir le menu" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15h10"/></svg></button>
     <button class="tb-brand" id="brandHome" type="button" aria-label="Retour à l'accueil"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span><b>ZTH</b> Stats</span></button>
-    <div class="tb-status"><span class="live"></span><span>mis à jour <span id="ago">…</span></span></div>
+    <button class="tb-status" id="tbStatus" type="button" aria-haspopup="dialog" aria-label="État des données"><span class="live"></span><span id="ago">chargement…</span></button>
     <div class="tb-actions">
       <button class="icon-btn" id="quickReload" type="button" aria-label="Actualiser les stats"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg></button>
       <button class="icon-btn glass" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="Plus d'actions"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
@@ -170,12 +170,11 @@
   <div class="pane" data-pane="monde"></div>
   <div class="pane" data-pane="kings"></div>
 
-  <section class="card intro-card" id="introCard" data-tab="overview" data-o="0" hidden><button type="button" class="x" id="introX" aria-label="Fermer"></button><h2>Les stats de l'escouade ZTH</h2><p>Trophées, victoires et brawlers de chaque joueur, côte à côte. Mis à jour toutes les 5 minutes depuis l'API officielle de Brawl Stars.</p></section>
   <section class="grid" data-tab="overview" data-o="1">
-    <div class="card acc" style="--c: var(--purple)"><canvas class="tile-fx" data-fx="wave" aria-hidden="true"></canvas><p class="lbl">Victoires récentes</p><div class="wr" id="kWr">—</div></div>
-    <div class="card acc" style="--c: #2BB673"><canvas class="tile-fx" data-fx="grid" aria-hidden="true"></canvas><p class="lbl">Victoires 3c3</p><div class="big" id="k3">—</div><p class="note" id="kSd">—</p></div>
-    <div class="card acc" style="--c: var(--pink)"><canvas class="tile-fx" data-fx="stems" aria-hidden="true"></canvas><p class="lbl">Brawler avec le plus de trophées</p><div class="big" id="kTop">—</div><p class="note" id="kTopT">—</p><img class="kimg" id="kTopI" alt="" hidden></div>
-    <div class="card acc" style="--c: #FF8A2B"><canvas class="tile-fx" data-fx="ring" aria-hidden="true"></canvas><p class="lbl">Meilleure série</p><div class="big" id="kStr">—</div><p class="note" id="kStrT">—</p><img class="kimg" id="kStrI" alt="" hidden></div>
+    <div class="card acc" style="--c: var(--purple)"><p class="lbl">Victoires récentes</p><div class="wr" id="kWr">—</div></div>
+    <div class="card acc" style="--c: #2BB673"><p class="lbl">Victoires 3c3</p><div class="big" id="k3">—</div><p class="note" id="kSd">—</p></div>
+    <div class="card acc" style="--c: var(--pink)"><p class="lbl">Meilleur brawler</p><div class="big" id="kTop">—</div><p class="note" id="kTopT">—</p><img class="kimg" id="kTopI" alt="" hidden></div>
+    <div class="card acc" style="--c: #FF8A2B"><p class="lbl">Meilleure série</p><div class="big" id="kStr">—</div><p class="note" id="kStrT">—</p><img class="kimg" id="kStrI" alt="" hidden></div>
   </section>
 
   <section class="card" id="insCard" data-tab="combats" data-o="1.2" hidden><h2 id="insT">Analyse</h2><div class="ins-l" id="insL"></div><p class="note">Calculée automatiquement sur les combats archivés des 60 derniers jours.</p></section>
@@ -222,6 +221,37 @@
     <p class="note" id="mxN"></p>
   </section>
 
+  <section class="card" id="rkCard" data-tab="combats" data-o="0.9" data-sub="ranked">
+    <h2 id="rkT">Analyse Classé</h2>
+    <div class="flt wide" id="rkP"></div>
+    <div class="v2-body" id="rkB"></div>
+  </section>
+
+  <section class="card" id="seCard" data-tab="combats" data-o="1.1" data-any>
+    <h2 id="seT">Séances de jeu</h2>
+    <div class="v2-body" id="seL"></div>
+    <button class="btn more" id="seMore" type="button" hidden>Afficher plus</button>
+    <p class="note">Une séance regroupe les combats séparés de 30 minutes au plus. Les trophées ne comptent que les parties à trophées.</p>
+  </section>
+
+  <section class="card" id="trCard" data-tab="combats" data-o="1.3" data-any>
+    <h2 id="trT">Évolution</h2>
+    <div class="flt wide" id="trP"></div>
+    <div class="v2-body" id="trB"></div>
+  </section>
+
+  <section class="card" id="tmCard" data-tab="equipe" data-o="0.7">
+    <h2 id="tmT">Analyse de l'équipe</h2>
+    <div class="flt wide" id="tmP"></div>
+    <div class="v2-body" id="tmB"></div>
+  </section>
+
+  <section class="card" id="reCard" data-tab="equipe" data-o="2">
+    <h2 id="reT">Records</h2>
+    <div class="flt wide" id="reC"></div>
+    <div class="v2-body v2-list" id="reB"></div>
+  </section>
+
   <section class="card" id="evCard" data-tab="combats" data-o="3" hidden>
     <h2>Événements en cours</h2>
     <div class="evs" id="evs"></div>
@@ -244,12 +274,8 @@
       <div class="ghead"><h2>Points de classé dans le temps</h2><div class="rng" data-rng></div></div>
       <div class="chart" id="gElo"></div><div class="legend" id="gEloL"></div>
     </div>
-    <div class="two" data-tab="combats" data-o="4">
-      <div class="card"><h2 id="gBatT">Les 25 derniers combats</h2><div class="chart" id="gBat"></div><div class="sq" id="gBatSq"></div>
-        <p class="note">Trophées gagnés ou perdus, cumulés du plus ancien au plus récent. Carrés : <span style="color:var(--ok)">■</span> victoire · <span style="color:var(--bad)">■</span> défaite · <span style="color:var(--muted)">■</span> autre.</p></div>
-      <div class="card"><h2>Modes joués par l'équipe</h2><div class="donut"><div class="chart" id="gMod"></div><div class="legend" id="gModL"></div></div>
-        <p class="note">Sur les derniers combats des trois joueurs.</p></div>
-    </div>
+    <div class="card" data-tab="combats" data-o="4"><h2 id="gBatT">Les 25 derniers combats</h2><div class="chart" id="gBat"></div><div class="sq" id="gBatSq"></div>
+      <p class="note">Trophées gagnés ou perdus, cumulés du plus ancien au plus récent. Carrés : <span style="color:var(--ok)">■</span> victoire · <span style="color:var(--bad)">■</span> défaite · <span style="color:var(--muted)">■</span> autre.</p></div>
     <div class="two" data-tab="brawlers" data-o="3">
       <div class="card"><h2 id="gDistT">Répartition des trophées des brawlers</h2><div class="chart" id="gDist"></div><p class="note">Nombre de brawlers par tranche de trophées.</p></div>
       <div class="card"><h2 id="gPowT">Niveaux de puissance</h2><div class="chart" id="gPow"></div><p class="note">Nombre de brawlers à chaque niveau. Le niveau 11 est en jaune.</p></div>
@@ -259,12 +285,13 @@
   <section class="grid" data-tab="brawlers" data-o="0.5">
     <div class="card acc" style="--c: var(--y)"><p class="lbl">Collection</p><div class="big" id="kOwn">—</div><p class="note" id="kMax">—</p></div>
   </section>
-  <section class="card" data-tab="brawlers" data-o="1">
-    <div class="ghead"><h2 id="bgT">Brawlers</h2>
-      <label class="ctl" style="margin:0">Trier : <select id="bgS"><option value="tr">Trophées</option><option value="pw">Niveau</option><option value="st">Meilleure série</option><option value="nm">Nom</option></select></label></div>
-    <div class="bgrid" id="bg"></div>
-    <div class="bc-info" id="bcInfo" aria-live="polite" hidden></div>
-    <button class="btn more" id="bgMore" hidden>Afficher tous les brawlers</button>
+  <section class="card" id="bgCard" data-tab="brawlers" data-o="1">
+    <h2 id="bgT">Brawlers</h2>
+    <div class="srch duo"><input id="bgQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher un brawler…" aria-label="Rechercher un brawler" autocomplete="off" autocorrect="off" spellcheck="false"><select id="bgS" aria-label="Trier les brawlers"><option value="tr">Trophées</option><option value="wr">Taux de victoire</option><option value="w">Victoires</option><option value="n">Combats</option><option value="pw">Niveau</option><option value="st">Meilleure série</option><option value="nm">Nom</option></select></div>
+    <div class="flt wide" id="bgF"></div>
+    <div class="bgrid v2-body" id="bg"></div>
+    <button class="btn more" id="bgMore" type="button" hidden>Afficher tous les brawlers</button>
+    <p class="note">Taux de victoire sur les combats archivés des 60 derniers jours, à partir de 5 combats. Touche un brawler pour voir ses maps et ses modes.</p>
   </section>
 
   <section class="card" data-tab="brawlers" data-o="2">
@@ -276,32 +303,29 @@
     <p class="note">Moyenne des pourcentages : pouvoirs stellaires, gadgets, brawlers et brawlers niveau 11.</p>
   </section>
 
-  <section class="two" data-tab="combats" data-o="5">
-    <div class="card"><h2>Modes des derniers combats</h2><div class="bars" id="modes"></div></div>
-    <div class="card"><h2>Brawlers des derniers combats</h2><div class="bars" id="brawlers"></div></div>
-  </section>
-
-  <section class="card" data-tab="tierlist" data-o="1"><h2>Tier List des Brawlers</h2>
+  <div class="flt wide" id="gdSeg" data-tab="tierlist" data-o="0" role="group" aria-label="Catégorie"><button type="button" data-k="tier">Tier list</button><button type="button" data-k="modes">Modes</button><button type="button" data-k="tips">Conseils</button><button type="button" data-k="guides">Brawlers</button></div>
+  <section class="card" data-tab="tierlist" data-o="1" data-g="tier"><h2>Tier List des Brawlers</h2>
     <a class="tl-link" href="tierlist.webp" target="_blank" rel="noopener"><img class="tl-img" src="tierlist.webp" alt="Tier list des Brawlers (Compétitif), mise à jour le 24 novembre 2026" width="2247" height="2576" loading="lazy"></a>
     <p class="note">Contenu externe, non produit par ZTH · source : Prodigy · tier list datée du 24 nov. 2026, ajoutée le même jour · peut être dépassée après une mise à jour du jeu. Touche l'image pour l'ouvrir en grand.</p></section>
-  <section class="card" data-tab="tierlist" data-o="1.2"><h2>Objectif Master</h2>
+  <section class="card" data-tab="tierlist" data-o="1.2" data-g="tips"><h2>Objectif Master</h2>
     <p class="note" style="margin:0 0 10px">Résumé d'un guide de Prodigy sur la montée en Ranked. L'auteur précise qu'il n'est pas pro et ne détient pas la vérité absolue : prends ça comme des conseils, pas des règles.</p>
     <div class="pk"><h3>Solo Ranked</h3><p>Le matchmaking cherche à équilibrer les gains et pertes d'ELO, mais les résultats varient beaucoup. Tu peux aussi tomber contre des équipes avec des duos.</p></div>
     <div class="pk"><h3>Duo Ranked</h3><p>Tu affrontes surtout d'autres duos. Le point faible : le troisième joueur de ton équipe, parfois très faible. C'est voulu : c'est le mécanisme d'équilibrage du jeu en duo.</p></div>
     <p class="note">Source : Prodigy (powerleagueprodigy.com), reformulé. D'autres parties pourront être ajoutées.</p></section>
-  <section class="card" data-tab="tierlist" data-o="1.5"><h2>Picks par mode</h2>
+  <section class="card" data-tab="tierlist" data-o="1.5" data-g="modes"><h2>Picks par mode</h2>
     <p class="note" style="margin:0 0 10px">Idée : choisis un brawler qui répond directement à l'objectif du mode, quel que soit le draft. Avec des alliés aléatoires, on ne peut pas compter sur la synergie : mieux vaut avoir un impact personnel.</p>
     <div class="pk"><h3>Braquage</h3><p>Objectif : faire un maximum de dégâts au coffre adverse (brawlers DPS).</p><div class="gd-grid"><span>Colt</span><span>Colette</span><span>Mélodie</span><span>Nori</span><span>Arkad</span><span>Polly</span><span>Kaze</span><span>Mico</span></div></div>
     <div class="pk"><h3>Prime / Hors-jeu</h3><p>Objectif : prendre des éliminations et contrôler l'espace (snipers et assassins).</p><div class="gd-grid"><span>Mina</span><span>Polly</span><span>Belle</span><span>Angelo</span><span>Pierce</span><span>Pearl</span><span>Squeak</span><span>Mortis</span><span>Max</span><span>Vince</span><span>RT</span></div></div>
     <div class="pk"><h3>Zone réservée</h3><p>Objectif : contrôler la zone et accumuler les pourcentages (brawlers de contrôle).</p><div class="gd-grid"><span>Chester</span><span>Eliza</span><span>Kenji</span><span>Mina</span><span>Meg</span><span>Gaël</span><span>Lou</span><span>Max</span><span>Gus</span><span>Draco</span><span>Vince</span></div></div>
     <p class="note">Conseils inspirés de Prodigy (powerleagueprodigy.com), reformulés. Modes d'après la liste de départ — d'autres modes pourront s'ajouter.</p></section>
-  <section class="card" data-tab="tierlist" data-o="2"><h2>Guides des Brawlers</h2>
-    <input id="gdFilter" class="gd-in" type="search" placeholder="Chercher un brawler…" aria-label="Chercher un guide de brawler" autocomplete="off">
+  <section class="card" data-tab="tierlist" data-o="2" data-g="guides"><h2>Guides des Brawlers</h2>
+    <div class="srch"><input id="gdFilter" class="gd-in" type="search" placeholder="Rechercher un guide…" aria-label="Rechercher un guide de brawler" autocomplete="off"></div>
     <div class="gd-grid" id="gdGrid"></div>
+    <p class="note" id="gdNone" hidden>Aucun guide pour ce nom.</p>
     <p class="note">Les guides sont hébergés sur powerleagueprodigy.com (Prodigy) et s'ouvrent sur leur site ; certains peuvent demander un compte ou un abonnement.</p></section>
 
-  <section class="card intro-card" data-tab="monde" data-o="0"><h2>Classement mondial</h2><p>Le classement officiel Brawl Stars — joueurs, clubs ou par brawler — pour n'importe quelle région, en direct depuis l'API.</p></section>
   <section class="card" id="wdCard" data-tab="monde" data-o="1">
+    <h2>Classement mondial</h2>
     <div class="wd-ctl">
       <div class="wd-dd" id="wdRegionDD">
         <span class="wd-dd-label">Région</span>
@@ -315,23 +339,28 @@
         <div class="wd-dd-panel" id="wdBrawlerPanel" role="listbox" tabindex="-1" hidden></div>
       </div>
     </div>
-    <div id="wdState" class="wd-state" hidden></div>
+    <div class="v2-note ours" id="wdOurs" hidden></div>
+    <div class="srch" id="wdFindBox" hidden><input id="wdFind" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher un nom, un tag ou un club…" aria-label="Rechercher dans le classement" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div id="wdState" class="wd-state" role="status" hidden></div>
     <div id="wdList" class="bl"></div>
-    <p class="note">Classement officiel Brawl Stars (top 200), interrogé en direct — ce n'est pas rafraîchi toutes les 5 minutes comme le reste du site.</p>
+    <p class="note"><span id="wdAt"></span> Les 200 premiers, demandés en direct à l'API officielle quand tu ouvres cette page.</p>
   </section>
 
-  <section class="card intro-card" data-tab="kings" data-o="0"><h2>🇨🇭 Brawler Kings</h2><p>Le meilleur joueur suisse de chaque brawler, un par un — classement officiel par pays, en direct depuis l'API Brawl Stars.</p></section>
-  <section class="card" id="kgCard" data-tab="kings" data-o="1">
-    <div class="kg-ctl">
-      <input id="kgSearch" class="gd-in" type="search" placeholder="Chercher un brawler…" aria-label="Chercher un brawler" autocomplete="off">
-      <div class="seg" id="kgSort" role="group" aria-label="Trier"><span class="seg-pill" aria-hidden="true"><i></i></span><button type="button" class="on" data-sort="az">A → Z</button><button type="button" data-sort="trophies">Trophées du #1</button></div>
-      <label class="kg-chk"><input type="checkbox" id="kgOnlyRanked"> Classements dispo uniquement</label>
-    </div>
-    <div id="kgState" class="wd-state" hidden></div>
-    <div id="kgGrid" class="kg-grid"></div>
-    <p class="note" id="kgNote">Classement officiel Brawl Stars par brawler (Suisse), top 10 — mis en cache côté serveur.</p>
+  <section class="card" id="kgTopCard" data-tab="kings" data-o="0" hidden>
+    <h2><span class="swiss" aria-hidden="true"></span>Qui règne sur la Suisse ?</h2>
+    <div class="v2-list" id="kgTop"></div>
+    <div class="v2-note ours" id="kgOurs" hidden></div>
+    <p class="note">Une couronne = être le meilleur joueur suisse avec un brawler.</p>
   </section>
-  <div class="kg-modal" id="kgModal" hidden><div class="kg-modal-bg" id="kgModalBg"></div><div class="kg-modal-card" id="kgModalCard" role="dialog" aria-modal="true" aria-label="Détail du brawler"></div></div>
+  <section class="card" id="kgCard" data-tab="kings" data-o="1">
+    <h2>Un roi par brawler</h2>
+    <div class="srch"><input id="kgSearch" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher un brawler ou un joueur…" aria-label="Rechercher un brawler ou un joueur" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="seg" id="kgSort" role="group" aria-label="Trier"><span class="seg-pill" aria-hidden="true"><i></i></span><button type="button" class="on" data-sort="az">A → Z</button><button type="button" data-sort="trophies">Trophées du roi</button></div>
+    <label class="kg-chk"><input type="checkbox" id="kgOnlyRanked"> Seulement les brawlers classés</label>
+    <div id="kgState" class="wd-state" role="status" hidden></div>
+    <div id="kgGrid" class="v2-list"></div>
+    <p class="note" id="kgNote">Classement officiel Brawl Stars par brawler en Suisse (top 10).</p>
+  </section>
   <section class="card" id="palmares" data-tab="equipe" data-o="0"><h2>Palmarès de l'équipe</h2>
     <h3 class="sub">Podium de la semaine</h3><div class="podium" id="podium"></div><p class="note">Qui a gagné le plus de trophées ces 7 derniers jours.</p>
     <h3 class="sub">Records</h3><div class="awards" id="records"></div>
@@ -345,20 +374,15 @@
     <p class="note">Un palier tous les 10 000 trophées au-dessus de 100 000, tous les 5 000 en dessous.</p>
   </section>
 
-  <section class="card" data-tab="equipe" data-o="4">
+  <section class="card" id="vsCard" data-tab="equipe" data-o="4">
     <h2>Face-à-face</h2>
-    <div class="ctl"><select id="hA" aria-label="Premier joueur"></select><span>contre</span><select id="hB" aria-label="Deuxième joueur"></select></div>
-    <div class="h2h" id="h2h"></div>
-    <p class="note">Le chiffre en gras gagne la ligne.</p>
+    <div class="ctl vs-pick"><select id="hA" aria-label="Premier joueur"></select><span>contre</span><select id="hB" aria-label="Deuxième joueur"></select></div>
+    <div class="flt wide" id="vsP"></div>
+    <div class="v2-body" id="vsB"></div>
+    <details class="v2-more"><summary>Statistiques du compte</summary><div class="h2h" id="h2h"></div></details>
   </section>
 
-  <section class="card" data-tab="equipe" data-o="5"><h2>Modes préférés de l'équipe</h2><div class="bars" id="sqModes"></div>
-    <p class="note">Tous les derniers combats de chaque joueur, additionnés par mode.</p></section>
-  <section class="card" data-tab="equipe" data-o="6"><h2>Brawlers préférés de l'équipe</h2><div class="bars" id="sqBrawlers"></div>
-    <p class="note">« partagé » = joué par plusieurs d'entre vous.</p></section>
-
   <div class="card" data-tab="combats" data-o="1.5"><h2 id="gDayT">Trophées par jour</h2><div class="chart" id="gDay"></div><p class="note">Variation de trophées jour par jour (vert = gain, rouge = perte).</p></div>
-  <div class="card" data-tab="combats" data-o="6"><h2 id="gHoursT">Quand vous jouez</h2><div class="chart" id="gHours"></div><p class="note">Nombre de combats par heure (heure suisse).</p></div>
   <section class="card" data-tab="combats" data-o="2.5">
     <div class="ghead"><h2 id="wrT">Taux de victoire</h2><div class="flt" id="wrView"></div></div>
     <div class="wr-now" id="wrNow"></div>
@@ -369,7 +393,7 @@
   <section class="card" data-tab="combats" data-sub="trophy" data-o="102"><div class="ghead"><h2>Taux de victoire — Trophées</h2><div class="flt" id="wrViewLad"></div></div><div class="chart" id="gWRlad"></div></section>
   <section class="card" data-tab="combats" data-sub="ranked" data-o="201"><h2>Calendrier — Classé</h2><div id="calRk"></div><p class="note">Chaque jour coloré selon ton taux de victoire en Classé (vert ≥ 50%, rouge < 50%). Touche un jour pour le détail.</p></section>
   <section class="card" data-tab="combats" data-sub="ranked" data-o="202"><div class="ghead"><h2>Taux de victoire — Classé</h2><div class="flt" id="wrViewRk"></div></div><div class="chart" id="gWRrk"></div></section>
-  <section class="card" data-tab="equipe" data-o="7">
+  <section class="card" id="cmpCard" data-tab="equipe" data-o="7">
     <h2>Comparer les joueurs</h2>
     <div class="tablewrap"><table>
       <thead><tr><th>Joueur</th><th>Tag</th><th class="num">Trophées</th><th class="num">Record</th><th class="num">Victoires 3c3</th><th class="num">% Classé</th><th class="num">% Troph.</th><th>Plus de trophées</th><th>Dernière partie</th></tr></thead>

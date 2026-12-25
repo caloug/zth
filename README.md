@@ -93,3 +93,13 @@ node --test "tests/*.test.mjs"     # pipeline (fake Brawl Stars API: 429/500/tim
 python3 tests/e2e.py               # real browser (Playwright): errors, offline, service worker, timezones, navigation, responsive
 node scripts/validate.mjs site     # run by the workflow before every deployment; a failure stops the publication
 ```
+
+## Tests du site
+
+```
+node --test "tests/*.test.mjs"      # calculs et mise à jour des données
+python3 tests/v2_e2e.py             # la V2 dans un vrai navigateur (CHROME=/chemin/chrome si besoin)
+python3 tests/e2e.py                # chargement, hors ligne, navigation, tailles d'écran
+```
+
+L'avancement et les limites des données sont dans [PROGRESS.md](PROGRESS.md).

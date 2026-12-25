@@ -5,7 +5,9 @@
 (function (root, make) { const Z = make(); if (typeof module === 'object' && module.exports) module.exports = Z; else root.ZStats = Z; })(typeof self !== 'undefined' ? self : this, () => {
   const DAY = 864e5, GAP = 30 * 6e4;
   // Date en millisecondes, NaN si elle est absente ou invalide (jamais remplacée par zéro).
-  const ms = (t) => {
+  const seenT = new Map();   // chaque date n'est analysée qu'une fois
+  const ms = (t) => { let v = seenT.get(t); if (v === undefined) seenT.set(t, v = parse(t)); return v; };
+  const parse = (t) => {
     if (typeof t !== 'string') return NaN;
     const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)/.exec(t);
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : Date.parse(t);
