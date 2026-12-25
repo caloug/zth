@@ -713,7 +713,11 @@ async fn run() -> Result<(), String> {
     let n_points = points.len();
     write(&hist_out, json!({"updatedAt": updated, "points": points}).to_string()).await?;
     write(&wr_out, json!({"updatedAt": updated, "points": wr_points}).to_string()).await?;
-    println!("History: {n_points} points");
+    let saved: Vec<String> = tags
+        .iter()
+        .map(|t| format!("{t}: {} points, {} battles", points.iter().filter(|q| truthy(&q["p"][t.as_str()])).count(), store.iter().filter(|b| b["g"] == json!(t)).count()))
+        .collect();
+    println!("History: {n_points} points ({})", saved.join(" | "));
     let tail = if failed.is_empty() { String::new() } else { format!(", failed: {}", failed.join(", ")) };
     println!("Wrote {out_file} with {} players{tail}", arr(&out["players"]).len());
     Ok(())
