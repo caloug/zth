@@ -18,11 +18,13 @@ def build(site, now=None):
                 t += timedelta(minutes=R.randint(3, 9))
                 if t > now - timedelta(minutes=6): break
                 m, mi, i, mp = R.choice(MP); sd = 'Showdown' in m; ty = 'ranked' if sd else R.choice(['ranked', 'ranked', 'soloRanked', 'teamRanked']); win = R.random() < (.62 if d < 20 else .5)
+                foes = [R.choice(BR)[0] for _ in range(3)] if d < 12 and not sd else None; mine = {g: R.choice(BR[:6] if g == 'AAA111' else BR) for g in squad}
                 for g in squad:
                     if m == 'soloShowdown': win = R.random() < .5
-                    b = R.choice(BR[:6] if g == 'AAA111' else BR); r = 'win' if win else 'loss'
+                    b = mine[g]; r = 'win' if win else 'loss'
                     if not sd and R.random() < .02: r = 'draw'
                     bat.append(dict(g=g, t=ts(t), m=m, mi=mi, mp=mp, id=i, ty='friendly' if R.random() < .01 else ty, r=r, k=(R.randint(1, 4) if win else R.randint(5, 10)) if m == 'soloShowdown' else None, tc=(R.randint(5, 9) if win else -R.randint(3, 8)) if ty == 'ranked' else None, b=b[1], bi=b[0]))
+                    if foes and R.random() > .1: bat[-1].update(a=([mine[x][0] for x in squad if x != g] + [16000032, 16000008])[:2], e=foes)
     bat.sort(key=lambda b: b['t']); pts = []
     for h in range(90 * 4, -1, -1):
         t = now - timedelta(hours=6 * h, minutes=2); f = 1 - h / 360; e = {}
@@ -39,7 +41,8 @@ def build(site, now=None):
         wk = [b for b in mine if b['t'] > ts(now - timedelta(days=7))]; w = sum(b['r'] == 'win' for b in wk); l = sum(b['r'] == 'loss' for b in wk)
         q['week'] = dict(q.get('week') or {}, battles=len(wk), wins=w, decided=w + l, winRate=round(100 * w / (w + l)) if w + l else None, trophies=[402, 240, -30][n], elo=None if g == 'CCC333' else [55, -20][n])
         pl.append(q)
-    data.update(updatedAt=iso(now - timedelta(minutes=2)), players=pl, allBrawlers=[dict(id=i, name=nm) for i, nm in BR])
+    data.update(updatedAt=iso(now - timedelta(minutes=2)), players=pl, allBrawlers=[dict(id=i, name=nm) for i, nm in BR],
+                rotation=[dict(start=ts(now - timedelta(hours=5)), end=ts(now + timedelta(hours=3 + n, minutes=20)) if n != 5 else ts(now - timedelta(minutes=1)), slot=n, mode=m, modeId=mi, map=mp, mapId=i) for n, (m, mi, i, mp) in enumerate(MP[:7] + [('brawlBall', 5, 15000999, 'Map toute neuve')])])
     for f, o in (('data.json', data), ('battles.json', dict(updatedAt=data['updatedAt'], battles=bat)), ('history.json', dict(updatedAt=data['updatedAt'], points=pts))): json.dump(o, open(j(f), 'w'))
     return data, bat, pts
 if __name__ == '__main__': d, b, h = build(sys.argv[1]); print(len(b), 'combats,', len(h), 'relevés')

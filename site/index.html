@@ -252,10 +252,20 @@
     <div class="v2-body v2-list" id="reB"></div>
   </section>
 
-  <section class="card" id="evCard" data-tab="combats" data-o="3" hidden>
-    <h2>Événements en cours</h2>
-    <div class="evs" id="evs"></div>
-    <p class="note">Rotation officielle des cartes en ce moment.</p>
+  <section class="card" id="brCard" data-tab="combats" data-o="0.95">
+    <h2>Briefing du jour</h2>
+    <p class="lead" id="brS"></p>
+    <div class="v2-body" id="brB"></div>
+    <button class="btn more" id="brMore" type="button" hidden>Afficher plus</button>
+    <p class="note">Maps en ligne en ce moment, et le brawler qui a le mieux marché pour chacun (60 jours, 3 combats au moins). « Mode » : pas assez joué sur la map, c'est son résultat dans ce mode. Le taux est en couleur à partir de 10 combats.</p>
+  </section>
+
+  <section class="card" id="cnCard" data-tab="combats" data-o="2.2" data-any>
+    <h2>Carnet des adversaires</h2>
+    <div class="fchips scroll" id="cnW" role="group" aria-label="Filtres"></div>
+    <div class="v2-body" id="cnB"></div>
+    <button class="btn more" id="cnMore" type="button" hidden>Afficher plus</button>
+    <p class="note">Seulement les matchs à deux équipes. Le site garde les brawlers, pas le nom des autres joueurs.</p>
   </section>
 
   <section class="two" data-tab="equipe" data-o="1">
@@ -303,7 +313,13 @@
     <p class="note">Moyenne des pourcentages : pouvoirs stellaires, gadgets, brawlers et brawlers niveau 11.</p>
   </section>
 
-  <div class="flt wide" id="gdSeg" data-tab="tierlist" data-o="0" role="group" aria-label="Catégorie"><button type="button" data-k="tier">Tier list</button><button type="button" data-k="modes">Modes</button><button type="button" data-k="tips">Conseils</button><button type="button" data-k="guides">Brawlers</button></div>
+  <div class="flt wide" id="gdSeg" data-tab="tierlist" data-o="0" role="group" aria-label="Catégorie"><button type="button" data-k="draft">Draft</button><button type="button" data-k="tier">Tier list</button><button type="button" data-k="modes">Modes</button><button type="button" data-k="tips">Conseils</button><button type="button" data-k="guides">Brawlers</button></div>
+  <section class="card" id="dfCard" data-tab="tierlist" data-o="0.9" data-g="draft">
+    <h2>Salle de draft</h2>
+    <p class="lead">Choisis une map, puis un brawler par joueur.</p>
+    <div class="v2-body" id="dfB"></div>
+    <p class="note">Classé selon les victoires de chacun et le nombre de combats (60 jours), en couleur à partir de 10. Trois bons résultats individuels ne garantissent pas une bonne équipe.</p>
+  </section>
   <section class="card" data-tab="tierlist" data-o="1" data-g="tier"><h2>Tier List des Brawlers</h2>
     <a class="tl-link" href="tierlist.webp" target="_blank" rel="noopener"><img class="tl-img" src="tierlist.webp" alt="Tier list des Brawlers (Compétitif), mise à jour le 24 novembre 2026" width="2247" height="2576" loading="lazy"></a>
     <p class="note">Contenu externe, non produit par ZTH · source : Prodigy · tier list datée du 24 nov. 2026, ajoutée le même jour · peut être dépassée après une mise à jour du jeu. Touche l'image pour l'ouvrir en grand.</p></section>

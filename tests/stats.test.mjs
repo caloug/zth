@@ -33,11 +33,13 @@ test('filters work alone and together, dates included', () => {
   assert.equal(Z.select(l, { tag: 'A', map: 'gemGrab|Étang', brawler: 'SHELLY' }, NOW).length, 0);
   assert.equal(Z.ms(Z.select(l, { tag: 'A', sort: 'old' }, NOW)[0].t), Z.ms(l[2].t));
 });
-test('map × brawler: nobody is recommended under 3 decided battles, ties are all given', () => {
+test('map × brawler: nobody is recommended under 3 decided battles, and more battles win at the same rate', () => {
   const [m] = Z.matrix([...many(2, 0, { b: 'BO' }), ...many(3, 1), ...many(1, 3, { b: 'COLT' })]);
   assert.equal(m.n, 10); assert.equal(m.wr, 60); assert.deepEqual(m.best.map((x) => x.brawler), ['SHELLY']); assert.equal(m.brawlers.at(-1).brawler, 'BO');
   assert.deepEqual(Z.matrix(many(2, 0))[0].best, []);
-  assert.deepEqual(Z.matrix([...many(4, 4), ...many(2, 2, { b: 'BO' })])[0].best.map((x) => x.brawler), ['SHELLY', 'BO']);
+  assert.deepEqual(Z.matrix([...many(4, 4), ...many(2, 2, { b: 'BO' })])[0].best.map((x) => x.brawler), ['SHELLY']);
+  assert.deepEqual(Z.matrix([...many(3, 0, { b: 'BO' }), ...many(20, 5)])[0].best.map((x) => x.brawler), ['SHELLY'], '20 wins out of 25 beat 3 out of 3');
+  assert.deepEqual(Z.matrix([...many(4, 1), ...many(4, 1, { b: 'BO' })])[0].best.length, 2, 'perfect tie: both');
   assert.equal(Z.matrix([B(), B({ m: 'heist' })]).length, 2, 'same map name in two modes stays separate'); assert.equal(Z.matrix([B({ mp: null })]).length, 0);
 });
 test('sessions: 30 minutes keep a session open, 31 start a new one, trophies only from trophy battles', () => {
@@ -70,4 +72,17 @@ test('win streak ignores draws and breaks on a loss', () => {
 test('freshness: 10 and 20 minutes, offline wins, a bad date is never « fresh »', () => {
   const f = (m, off) => Z.freshness(new Date(NOW - m * 6e4).toISOString(), NOW, off).k;
   assert.deepEqual([f(0), f(9), f(10), f(20), f(21), f(1, true)], ['fresh', 'fresh', 'late', 'late', 'stale', 'offline']); assert.equal(Z.freshness('x', NOW).k, 'none');
+});
+
+test('picks: only owned brawlers, map first, then the mode (labelled), never under the minimum', () => {
+  const l = [...many(5, 1), ...many(6, 0, { b: 'BO' }), ...many(2, 0, { b: 'COLT' }), ...many(6, 2, { b: 'MAX', mp: 'Autre' }), ...many(4, 0, { b: 'NITA', mp: 'Autre' }), ...many(9, 0, { b: 'BULL', m: 'heist' })];
+  const p = Z.picks(l, ['SHELLY', 'COLT', 'MAX', 'NITA', 'BULL'], { m: 'gemGrab', mp: 'Mine' });
+  assert.deepEqual(p.list.map((x) => [x.k, x.on]), [['SHELLY', 'map'], ['MAX', 'mode']]); assert.equal(p.all.d, 14); assert.deepEqual(Z.picks([], null, { m: 'x', mp: 'y' }).list, []);
+});
+test('opponents: old battles without teams are ignored, a doubled brawler counts once, one match = one count for the team', () => {
+  const t = T(H), e = { a: [2, 3], e: [7, 7, 8] }, l = [B({ t, ...e }), B({ t, g: 'B', ...e }), B({ t: T(2 * H), r: 'loss', a: [2, 3], e: [8, 9, 9] }), B({ t: T(3 * H) }), B({ e: 'x' }), B({ e: [] })];
+  const f = Object.fromEntries(Z.faced(Z.unique(l)).map((x) => [x.k, [x.n, x.w, x.l]])); assert.deepEqual(f, { 7: [1, 1, 0], 8: [2, 1, 1], 9: [1, 0, 1] });
+  assert.equal(Z.unique([B({ t }), B({ t, g: 'B', ...e })])[0].e.length, 3, 'keeps the copy that knows the teams');
+  assert.deepEqual(Z.faced(l.slice(0, 1), 'a').map((x) => x.k), [2, 3]);
+  const c = Z.comp(l, [3, 1, 2]); assert.deepEqual([c.w, c.l], [1, 1]); assert.equal(Z.comp(l, [1, 2, 9]).d, 0);
 });

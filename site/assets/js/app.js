@@ -288,17 +288,6 @@
     wk.slice(0, 3).forEach((e, i) => { const r = el('div', 'pod-row'); r.dataset.k = e.x.tag; r.append(el('span', 'pod-m', medal[i] || '•')); if (e.x.icon) r.append(img(IMG.icon(e.x.icon), null, '')); else r.append(el('span')); r.append(el('b', null, e.x.name)); const v = el('span', 'pod-v', (e.t >= 0 ? '+' : '') + F(e.t) + ' 🏆'); v.style.color = e.t >= 0 ? 'var(--ok)' : 'var(--bad)'; r.append(v); pod.append(r); });
     renderTypeTabs(p);
 
-    // events
-    const evs = (data.rotation || []).filter((e) => battleDate(e.end) > Date.now()).sort((a, b) => (a.slot || 0) - (b.slot || 0));
-    $('evCard').hidden = !evs.length; const ev = $('evs'); ev.replaceChildren();
-    evs.forEach((e) => {
-      const c = el('div', 'ev'); const top = el('div', 'ev-top'); top.style.background = MCOL[e.mode] || '#4A4F6A';
-      if (e.modeId != null) top.append(img(IMG.mode(e.modeId), null, ''));
-      top.append(el('span', 'ev-m', mode(e.mode || 'unknown'))); c.append(top);
-      if (e.mapId) c.append(img(IMG.map(e.mapId), 'ev-map', 'Carte ' + (e.map || '')));
-      const bt = el('div', 'ev-b'); bt.append(el('b', null, e.map || '—'), el('small', null, until(e.end))); c.append(bt); ev.append(c);
-    });
-
     // Swiss rankings (whole team)
     const chr = $('chr'); chr.replaceChildren(); const CH = data.boards && data.boards.CH;
     ps.forEach((x) => {
@@ -1497,7 +1486,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
     const none = $('gdNone'); inp.addEventListener('input', () => { const q = ZStats.norm(inp.value); let n = 0; grid.querySelectorAll('a').forEach((a) => { const ok = !q || ZStats.norm(a.dataset.n).includes(q); a.style.display = ok ? '' : 'none'; if (ok) n++; }); none.hidden = n > 0; });
     // une catégorie à la fois, au lieu de quatre longues cartes empilées
     const seg = $('gdSeg'), show = (k) => { document.querySelectorAll('[data-g]').forEach((c) => { c.hidden = c.dataset.g !== k; }); seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k))); };
-    seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); }); show('tier');
+    seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); }); show('draft');
   })();
   const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings'];
   const DOCK_TABS = ['overview', 'combats', 'brawlers']; // la barre du bas ; les autres sections sont dans le menu (« Plus »)
@@ -1512,7 +1501,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   })();
 
   if (window.ZV2) V2 = ZV2({ $, el, F, IMG, img, mode, modeId, M, DT, DD, zDay, name: repBrawler, data: () => data, player: () => player(), histKey: () => hist && hist.updatedAt, hist: () => hist, archive: () => ({ list: repArch || [], ver: repS.ver, state: repS.state, cached: repS.cached }),
-    reloadArchive: () => repArchive(true), battleRow: battleRowEl, setTab: (t, u) => setTab(t, u), setSub: (k) => setSub(k), setSel: (t) => setSel(t), lineChart, rankTier, zp, DDay, vs: () => [A, B], reload: () => load(), fresh: () => ({ k: ZStats.freshness(data && data.updatedAt, Date.now(), offlineMode).k, sync: lastSync, live: liveState }) });
+    reloadArchive: () => repArchive(true), battleRow: battleRowEl, setTab: (t, u) => setTab(t, u), setSub: (k) => setSub(k), setSel: (t) => setSel(t), lineChart, rankTier, zp, DDay, until, vs: () => [A, B], reload: () => load(), fresh: () => ({ k: ZStats.freshness(data && data.updatedAt, Date.now(), offlineMode).k, sync: lastSync, live: liveState }) });
   M.init();
   let curTab = 'overview';
   const scrolls = {}; let leaveT;
@@ -1620,7 +1609,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v59';
+  const BUILD = 'v60';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

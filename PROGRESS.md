@@ -1,6 +1,6 @@
 # ZTH Stats V2 — où on en est
 
-Dernière mise à jour : 25 décembre 2026, version v59.
+Dernière mise à jour : 26 décembre 2026, version v60.
 
 ## Fait
 - **Combats** : explorateur (recherche, map, mode, brawler, 7/30/60 jours, tri), détail en feuille avec les autres joueurs ZTH du match, séances de jeu, évolution entre deux périodes, performance par map × brawler, analyse Classé.
@@ -12,13 +12,17 @@ Dernière mise à jour : 25 décembre 2026, version v59.
 - **Rois suisses** : classement des couronnes, un roi par brawler avec son avance, top 10 en feuille.
 - **Fiabilité** : état des données (à jour < 10 min, en retard ≤ 20, anciennes ensuite, hors ligne), archive gardée si une requête échoue.
 
+- **V3** : briefing du jour (maps en ligne et meilleur brawler de chacun), salle de draft (Guides), carnet des adversaires, deux équipes dans le détail d'un combat.
+- **Conseils** : classés par borne basse de Wilson (80 %), pour que 20 victoires sur 25 passent devant 3 sur 3. Le taux affiché reste le vrai taux.
+
 ## Fichiers
 - `site/assets/js/stats.js` : calculs purs, testés par `tests/stats.test.mjs`.
 - `site/assets/js/v2.js` : les cartes de la V2. `site/assets/css/v2.css` : leur style, chargé en dernier.
 - `tests/v2_e2e.py` : tests dans un vrai navigateur, sur les données de `tests/rich_fixture.py`.
 
 ## Limites des données (ne rien inventer)
-- L'archive garde 60 jours et seulement le brawler du joueur : pas d'adversaires, pas d'équipes complètes, pas de dégâts ni d'éliminations.
+- L'archive garde 60 jours et les brawlers seulement : pas de dégâts ni d'éliminations.
+- Les deux équipes (`a` alliés, `e` adversaires, en ids de brawler) sont gardées depuis le 26 décembre 2026, pour les matchs à deux équipes complètes. Les noms et tags des inconnus ne sont jamais enregistrés : le site est public.
 - Pas d'historique de trophées par brawler. Pas d'historique des classements mondiaux.
 
 ## À faire un jour

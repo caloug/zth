@@ -1,7 +1,8 @@
 // ZTH Stats — tous les calculs de la V2, sans rien d'affiché : des fonctions pures, testées dans tests/stats.test.mjs.
 // Un combat archivé (battles.json) : { g: tag, t: date UTC "20261126T200837.000Z", m: mode, mi: id du mode, mp: map, id: id de la map,
+//   a, e: brawlers alliés et adverses (ids), depuis le 26 décembre 2026 et seulement pour les matchs à deux équipes complètes,
 //   ty: type, r: 'win' | 'loss' | autre, k: place (Survivant), tc: trophées gagnés ou perdus, b: brawler, bi: id du brawler }.
-// L'archive garde 60 jours. Elle ne contient NI les équipes complètes NI les adversaires : rien ici ne prétend le contraire.
+// L'archive garde 60 jours. Elle ne contient jamais le nom ni le tag des autres joueurs.
 (function (root, make) { const Z = make(); if (typeof module === 'object' && module.exports) module.exports = Z; else root.ZStats = Z; })(typeof self !== 'undefined' ? self : this, () => {
   const DAY = 864e5, GAP = 30 * 6e4;
   // Date en millisecondes, NaN si elle est absente ou invalide (jamais remplacée par zéro).
@@ -59,16 +60,19 @@
   }
   const rate = (g) => g.d ? g.w / g.d : -1;
   const byRate = (a, b) => rate(b) - rate(a) || b.d - a.d || String(a.k).localeCompare(String(b.k));
+  // Pour CONSEILLER, le taux brut ne suffit pas : 3 victoires sur 3 ne valent pas 20 sur 25. On classe sur la borne basse de
+  // l'intervalle de Wilson (80 %), qui tient compte du nombre de combats. Le taux affiché reste toujours le vrai taux.
+  function score(g) { if (!g.d) return -1; const z = 1.28, n = g.d, p = g.w / n; return (p + z * z / (2 * n) - z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n); }
+  const byScore = (a, b) => score(b) - score(a) || b.d - a.d || String(a.k).localeCompare(String(b.k));
   const brawlerInfo = (b) => ({ brawler: b.b, bi: b.bi });
   const mapInfo = (b) => ({ map: b.mp, id: b.id, mode: b.m, mi: b.mi });
 
-  // Map × brawler. Un brawler n'est proposé qu'à partir de 3 combats décidés ; à égalité de taux, tous les premiers sont donnés
-  // (triés par nombre de combats).
+  // Map × brawler. Un brawler n'est proposé qu'à partir de 3 combats décidés, classé par score ; à égalité parfaite, tous sont donnés.
   function matrix(list, min = 3) {
     const per = new Map(); for (const b of list) { if (!b.mp) continue; const k = mapKey(b); if (!per.has(k)) per.set(k, []); per.get(k).push(b); }
     return groupBy(list.filter((b) => b.mp), mapKey, mapInfo).map((g) => {
-      g.brawlers = groupBy(per.get(g.k), (b) => b.b, brawlerInfo).sort((a, b) => (b.d >= min) - (a.d >= min) || byRate(a, b));
-      const ok = g.brawlers.filter((x) => x.d >= min); g.best = ok.length ? ok.filter((x) => rate(x) === rate(ok[0])) : []; return g;
+      g.brawlers = groupBy(per.get(g.k), (b) => b.b, brawlerInfo).sort((a, b) => (b.d >= min) - (a.d >= min) || byScore(a, b));
+      const ok = g.brawlers.filter((x) => x.d >= min); g.best = ok.length ? ok.filter((x) => score(x) === score(ok[0])) : []; return g;
     }).sort((a, b) => b.n - a.n || String(a.k).localeCompare(String(b.k)));
   }
 
@@ -92,6 +96,25 @@
   }
   // Les coéquipiers ZTH présents dans le même match (preuve : le combat est aussi dans leur archive).
   const mates = (all, b) => alone(b.m) ? [] : all.filter((x) => x.g !== b.g && matchKey(x) === matchKey(b));
+
+  // Un seul exemplaire par match, pour compter les adversaires de l'équipe sans doublon.
+  function unique(list) { const m = new Map(); for (const b of list) { const k = matchKey(b), o = m.get(k); if (!o || (!o.e && b.e)) m.set(k, b); } return [...m.values()]; }
+
+  // Meilleurs brawlers d'un joueur sur une map ; s'il n'y a pas assez joué, sur le mode (et on le dit).
+  function picks(list, own, f, min = 3) {
+    const has = new Set(own || []), best = (l, n) => groupBy(l, (b) => b.b, brawlerInfo).filter((g) => g.d >= n && has.has(g.k)).sort(byScore), on = list.filter((b) => mapKey(b) === mapKey({ m: f.m, mp: f.mp }));
+    const map = best(on, min).map((g) => Object.assign(g, { on: 'map' })), seen = new Set(map.map((g) => g.k));
+    return { all: summary(on), list: map.concat(best(list.filter((b) => b.m === f.m), 5).filter((g) => !seen.has(g.k)).map((g) => Object.assign(g, { on: 'mode' }))) };
+  }
+
+  // Contre qui (side 'e') ou avec qui (side 'a') : un brawler présent deux fois dans la même équipe ne compte qu'une fois par match.
+  const known = (b) => Array.isArray(b.e) && b.e.length > 0 && Array.isArray(b.a);
+  function faced(list, side = 'e') {
+    const m = new Map(); for (const b of list) { if (!known(b)) continue; for (const id of new Set(b[side])) { let g = m.get(id); if (!g) m.set(id, g = { k: id, n: 0, w: 0, l: 0 }); g.n++; if (b.r === 'win') g.w++; else if (b.r === 'loss') g.l++; } }
+    return [...m.values()].map((g) => { g.d = g.w + g.l; g.wr = g.d ? Math.round(g.w / g.d * 100) : null; return g; }).sort((a, b) => b.n - a.n || a.k - b.k);
+  }
+  // Résultats d'une composition exacte (3 brawlers, dans n'importe quel ordre).
+  function comp(list, ids) { const key = (l) => [...l].sort((a, b) => a - b).join(), k = key(ids); return summary(unique(list.filter((b) => known(b) && b.bi && key([b.bi, ...b.a]) === k))); }
 
   // Deux périodes de même durée qui se suivent. Une conclusion seulement avec 10 combats décidés de chaque côté.
   function trend(list, days, now, min = 10) {
@@ -126,5 +149,5 @@
     const t = Date.parse(updatedAt), min = Number.isFinite(t) ? Math.max(0, Math.floor((now - t) / 6e4)) : null;
     return { min, k: offline ? 'offline' : min == null ? 'none' : min < 10 ? 'fresh' : min <= 20 ? 'late' : 'stale' };
   }
-  return { DAY, ms, isRanked, isTrophy, isComp, ofKind, norm, mapKey, summary, confidence, select, groupBy, byRate, brawlerInfo, mapInfo, matrix, sessions, teamMatches, mates, trend, series, change, highest, bestDay, streak, freshness };
+  return { DAY, ms, isRanked, isTrophy, isComp, ofKind, norm, mapKey, summary, confidence, select, groupBy, byRate, score, byScore, unique, picks, known, faced, comp, brawlerInfo, mapInfo, matrix, sessions, teamMatches, mates, trend, series, change, highest, bestDay, streak, freshness };
 });
