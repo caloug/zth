@@ -23,12 +23,13 @@ function profile(tag) {
   return { tag: '#' + tag, name: 'P_' + tag, nameColor: '0xffff8afb', icon: { id: 28000000 + k }, club: { tag: '#CLUB1', name: 'ZTH' }, trophies: 20000 + k, highestTrophies: 30000, expLevel: k, expPoints: 1000 * k,
     '3vs3Victories': 100 + k, soloVictories: k, duoVictories: 2 * k, totalPrestigeLevel: 3, fameTierName: '', rankedRank: 7, rankedElo: 3000 + k, highestAllTimeRankedRank: 12, highestAllTimeRankedElo: 4000, brawlers };
 }
+const other = (n) => ({ tag: '#STRANGER' + n, name: 'Stranger ' + n, brawler: { id: 16000010 + n, name: 'X' + n } });
 function battles(tag) {
   return Array.from({ length: 25 }, (_, n) => {
     const b = BRAWLERS[rnd(6)], map = rnd(4), me = { tag: '#' + tag, name: 'x', brawler: { id: b.id, name: b.name } }, kind = rnd(3);
     const event = { id: rnd(10) ? 100 + map : 0, mode: ['gemGrab', 'brawlBall', 'soloShowdown', 'duoShowdown'][map], map: 'Map' + map, modeId: map };
     const battle = map >= 2 ? { mode: event.mode, type: ['ranked', 'soloRanked', 'friendly'][kind], rank: 1 + rnd(8), trophyChange: rnd(17) - 8, players: [me] }
-      : { mode: event.mode, type: ['ranked', 'soloRanked', 'teamRanked'][kind], result: ['victory', 'defeat', 'draw', 'victory'][rnd(4)], trophyChange: kind ? undefined : rnd(17) - 8, teams: [[me], []] };
+      : { mode: event.mode, type: ['ranked', 'soloRanked', 'teamRanked'][kind], result: ['victory', 'defeat', 'draw', 'victory'][rnd(4)], trophyChange: kind ? undefined : rnd(17) - 8, teams: [[rnd(3) ? other(0) : me, me, other(1)].filter((p, i, l) => l.indexOf(p) === i).slice(0, 3), [other(2), other(3), rnd(5) ? other(4) : { tag: '#NOID', name: 'x' }]] };
     return { battleTime: stamp(n * (2 + rnd(9)) + rnd(5) + 0.1), event, battle };
   });
 }
@@ -83,6 +84,8 @@ const same = ([node, rust]) => { for (const k of Object.keys(node)) assert.deepS
 test('parité : run complet (combats, clubs, classements, défusion, historique, notifications)', { skip: !BIN }, async () => {
   const r = await both((p) => p === '/players/#AAA111' ? null : null, { BOT_CONFIG_URL: '' });
   same(r);
+  const full = r[1].battles.battles.filter((b) => b.e); assert.ok(full.length > 5, 'des équipes complètes doivent être enregistrées'); assert.ok(full.every((b) => b.a.length === 2 && b.e.length === 3));
+  assert.ok(!JSON.stringify(r[1].battles).includes('STRANGER') && !JSON.stringify(r[1].data).includes('Stranger'), 'aucun nom ni tag d\'inconnu');
   assert.ok(r[0].messages.length > 0, 'des messages Discord doivent être comparés');
   assert.ok(r[0].data.players[2].chBrawlers.length > 0);
 });

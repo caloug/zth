@@ -103,6 +103,14 @@ function findMe(item, tag) {
   return people.find((p) => (p.tag || '').toUpperCase() === want);
 }
 
+// Les brawlers des deux camps, moi exclu (voir lineup dans updater/src/stats.rs). Jamais les noms ni les tags des autres joueurs.
+function lineup(item, tag) {
+  const teams = item.battle?.teams || []; if (teams.length !== 2 || !teams.every(Array.isArray)) return {};
+  const isMe = (p) => (p.tag || '').toUpperCase() === '#' + tag, n = teams.findIndex((t) => t.some(isMe)); if (n < 0) return {};
+  const ids = (t) => t.filter((p) => !isMe(p)).map((p) => p.brawler?.id), a = ids(teams[n]), e = ids(teams[1 - n]);
+  return e.length && a.length + 1 === e.length && [...a, ...e].every(Number.isInteger) ? { a, e } : {};
+}
+
 // ---- history: download the published copy, add a point, thin it out ----
 // Download a store (history.json / battles.json) that the previous run published.
 // Any error except 404 stops the run, so a bad download never wipes the saved data.
@@ -281,7 +289,7 @@ async function main() {
           brawler: me?.brawler?.name || (me?.brawlers?.[0]?.name) || null,
         };
       });
-      for (const b of battles) newBattles.push({ g: tag, t: b.time, m: b.mode, mi: b.modeId, mp: b.map, id: b.mapId, ty: b.type, r: b.result, k: b.rank, tc: b.trophyChange, b: b.brawler, bi: b.brawlerId });
+      battles.forEach((b, n) => newBattles.push({ g: tag, t: b.time, m: b.mode, mi: b.modeId, mp: b.map, id: b.mapId, ty: b.type, r: b.result, k: b.rank, tc: b.trophyChange, b: b.brawler, bi: b.brawlerId, ...lineup(log.items[n], log.items[n]._alt || tag) }));
       const count = (arr, key) => Object.entries(arr.reduce((m, x) => { if (x[key]) m[x[key]] = (m[x[key]] || 0) + 1; return m; }, {}))
         .map(([k, n]) => ({ name: k, battles: n })).sort((a, b) => b.battles - a.battles);
       const decided = battles.filter((b) => b.result === 'win' || b.result === 'loss');

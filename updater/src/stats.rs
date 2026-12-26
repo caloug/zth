@@ -36,6 +36,22 @@ pub fn find_me<'a>(item: &'a Value, tag: &str) -> Option<&'a Value> {
         .find(|p| s(&p["tag"]).to_uppercase() == want)
 }
 
+/// Les brawlers des deux camps, moi exclu : (alliés, adversaires). Seulement pour les matchs à deux équipes complètes.
+/// Le site est public : on garde les brawlers, jamais les noms ni les tags des autres joueurs.
+pub fn lineup(item: &Value, tag: &str) -> Option<(Vec<i64>, Vec<i64>)> {
+    let teams = arr(&item["battle"]["teams"]);
+    if teams.len() != 2 {
+        return None;
+    }
+    let want = format!("#{tag}");
+    let is_me = |p: &Value| s(&p["tag"]).to_uppercase() == want;
+    let mine = teams.iter().position(|t| arr(t).iter().any(is_me))?;
+    let ids = |t: &Value| arr(t).iter().filter(|p| !is_me(p)).map(|p| p["brawler"]["id"].as_i64()).collect::<Option<Vec<i64>>>();
+    let (ally, enemy) = (ids(&teams[mine])?, ids(&teams[1 - mine])?);
+    // une équipe incomplète ne doit pas passer pour une petite équipe
+    (!enemy.is_empty() && ally.len() + 1 == enemy.len()).then_some((ally, enemy))
+}
+
 /// Garde tout sur 48 h, puis 1 point par heure (30 jours), puis 1 par jour (400 jours).
 pub fn thin(points: Vec<Value>) -> Vec<Value> {
     const H: i64 = 3_600_000;

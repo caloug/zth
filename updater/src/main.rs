@@ -154,12 +154,17 @@ async fn fetch_player(cx: &Ctx<'_>, tag: &str) -> Result<Fetched, String> {
         .collect();
     let saved: Vec<Value> = battles
         .iter()
-        .map(|b| {
+        .zip(&items)
+        .map(|(b, (it, account))| {
             let mut o = Obj::new();
             o.insert("g".into(), json!(tag));
             copy(&mut o, "t", b, "time");
             for (to, from) in [("m", "mode"), ("mi", "modeId"), ("mp", "map"), ("id", "mapId"), ("ty", "type"), ("r", "result"), ("k", "rank"), ("tc", "trophyChange"), ("b", "brawler"), ("bi", "brawlerId")] {
                 copy(&mut o, to, b, from);
+            }
+            if let Some((ally, enemy)) = lineup(it, account) {
+                o.insert("a".into(), json!(ally));
+                o.insert("e".into(), json!(enemy));
             }
             Value::Object(o)
         })
@@ -709,6 +714,10 @@ async fn run() -> Result<(), String> {
     write(&out_file, pretty(&out)).await?;
     write(&bat_out, json!({"updatedAt": updated, "battles": store}).to_string()).await?;
     println!("Battles: {} saved ({in_run} in this run's logs)", store.len());
+    let teams = store.iter().filter(|b| truthy(&b["e"])).count();
+    let maps: HashSet<i64> = store.iter().filter_map(|b| b["id"].as_i64()).collect();
+    let events = arr(&out["rotation"]);
+    println!("Teams: {teams} battles with both teams | Events: {} active, {} on a map already played", events.len(), events.iter().filter(|e| e["mapId"].as_i64().is_some_and(|m| maps.contains(&m))).count());
     notify::notify(&api.http, &out, &points).await;
     let n_points = points.len();
     write(&hist_out, json!({"updatedAt": updated, "points": points}).to_string()).await?;
