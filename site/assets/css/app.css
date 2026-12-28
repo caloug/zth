@@ -51,7 +51,7 @@ html.dr-lock { overflow: hidden; }
 
 /* la grande carte joueur reste sur l'accueil ; le choix du joueur seulement là où il sert */
 body[data-tab]:not([data-tab="overview"]) .hero,
-body[data-tab="tierlist"] .chips, body[data-tab="monde"] .chips, body[data-tab="kings"] .chips { display: none; }
+body[data-tab="tierlist"] .chips, body[data-tab="monde"] .chips, body[data-tab="kings"] .chips, body[data-tab="skins"] .chips { display: none; }
 html body .chip { background: var(--surface); border-color: transparent; }
 html body .chip.on, html body .chip[aria-current="true"] { background: var(--surface2); color: var(--fg); }
 /* « mis à jour » passe sous le nom pour ne plus être coupé */

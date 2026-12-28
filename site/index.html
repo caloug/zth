@@ -52,7 +52,7 @@
       <button class="icon-btn glass" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" aria-label="Plus d'actions"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <div class="menu" id="moreMenu" role="menu" aria-label="Actions">
         <button class="menu-item" id="share" type="button" role="menuitem"><span class="mi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg></span><span class="mi-t">Partager</span></button>
-        <a class="menu-item" href="skins.html" role="menuitem" style="text-decoration:none"><span class="mi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 112-2M12 7v2l9 7H3l9-7"/></svg></span><span class="mi-t">Skins de C.A</span></a>
+        <button class="menu-item" id="skinsBtn" type="button" role="menuitem"><span class="mi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 112-2M12 7v2l9 7H3l9-7"/></svg></span><span class="mi-t">Skins de C.A</span></button>
         <button class="menu-item" id="card" type="button" role="menuitem"><span class="mi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="mi-t">Ma carte</span></button>
         <button class="menu-item" id="report" type="button" role="menuitem"><span class="mi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 011 1v1H8V5a1 1 0 011-1zM8 6H6a1 1 0 00-1 1v13a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-2M9 12h6M9 16h4"/></svg></span><span class="mi-t">Rapport</span></button>
         <button class="menu-item" id="reload" type="button" role="menuitem" aria-label="Actualiser"><span class="mi-ic ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg></span><span class="mi-t">Actualiser</span></button>
@@ -73,7 +73,6 @@
         <button type="button" data-home-scroll="homeTeam">Notre équipe</button>
         <button type="button" id="homeNavStats" data-home-enter="overview">Statistiques</button>
         <button type="button" id="homeNavGuides" data-home-enter="tierlist">Guides</button>
-        <a href="skins.html">Skins</a>
       </div>
     </nav>
 
@@ -171,6 +170,7 @@
   <div class="pane" data-pane="tierlist"></div>
   <div class="pane" data-pane="monde"></div>
   <div class="pane" data-pane="kings"></div>
+  <div class="pane" data-pane="skins"></div>
 
   <section class="grid" data-tab="overview" data-o="1">
     <div class="card acc" style="--c: var(--purple)"><p class="lbl">Victoires récentes</p><div class="wr" id="kWr">—</div></div>
@@ -364,6 +364,15 @@
     <p class="note"><span id="wdAt"></span> Les 200 premiers, demandés en direct à l'API officielle quand tu ouvres cette page.</p>
   </section>
 
+  <section class="card" id="skCard" data-tab="skins" data-o="1">
+    <h2>Skins de C.A</h2>
+    <div id="skTop"></div>
+    <div class="srch"><input id="skQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher un skin ou un brawler…" aria-label="Rechercher un skin ou un brawler" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="flt wide" id="skF"></div>
+    <div class="v2-body" id="skB"></div>
+    <p class="note" id="skN"></p>
+    <p class="note">Contenu non affilié à Supercell, ni approuvé, sponsorisé ou validé par Supercell, qui n'en est pas responsable. Images du jeu © Supercell. <a href="https://supercell.com/fan-content-policy" target="_blank" rel="noopener">Politique de contenu des fans</a>.</p>
+  </section>
   <section class="card" id="kgTopCard" data-tab="kings" data-o="0" hidden>
     <h2><span class="swiss" aria-hidden="true"></span>Qui règne sur la Suisse ?</h2>
     <div class="v2-list" id="kgTop"></div>
@@ -436,6 +445,7 @@
       <button class="dr-item" type="button" data-nav="tierlist"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg><span>Guides</span></button>
       <button class="dr-item" type="button" data-nav="monde"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.8 2.6 4.3 5.8 4.3 9s-1.5 6.4-4.3 9c-2.8-2.6-4.3-5.8-4.3-9s1.5-6.4 4.3-9z"/></svg><span>Monde</span></button>
       <button class="dr-item" type="button" data-nav="kings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18"/><path d="M4 18 3 9l5 4 4-7 4 7 5-4-1 9z"/></svg><span>Rois suisses</span></button>
+      <button class="dr-item" type="button" data-nav="skins"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg><span>Skins de C.A</span></button>
     </nav>
     <h2 class="dr-h">Joueurs</h2>
     <div class="dr-players" id="drPlayers"></div>

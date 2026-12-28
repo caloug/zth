@@ -1106,6 +1106,7 @@
     btn.textContent = old; cardBtn.disabled = false;
   }
   $('card').onclick = shareCard;
+  $('skinsBtn').onclick = () => { setTab('skins', true); scrollTo({ top: 0, behavior: 'instant' }); };
   $('reload').onclick = async () => {
     const r = $('reload'); if (r.disabled) return; r.disabled = true; r.classList.add('spinning'); r.setAttribute('aria-busy', 'true');
     let ok = false; try { ok = await load(); } finally { r.classList.remove('spinning'); r.disabled = false; r.removeAttribute('aria-busy'); }
@@ -1488,7 +1489,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
     const seg = $('gdSeg'), show = (k) => { document.querySelectorAll('[data-g]').forEach((c) => { c.hidden = c.dataset.g !== k; }); seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k))); };
     seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); }); show('draft');
   })();
-  const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings'];
+  const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings', 'skins'];
   const DOCK_TABS = ['overview', 'combats', 'brawlers']; // la barre du bas ; les autres sections sont dans le menu (« Plus »)
   window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.ribbons(document.getElementById('heroFx')); ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
   (function layoutTabs() {
@@ -1609,7 +1610,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v61';
+  const BUILD = 'v62';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

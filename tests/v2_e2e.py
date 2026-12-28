@@ -112,7 +112,7 @@ with sync_playwright() as pw:
     for i in range(3): p.evaluate(f"document.querySelectorAll('#dfB .df-r')[{i}].querySelector('.df-c').click()"); p.wait_for_timeout(120)
     check('V3.5 one brawler per player', p.locator('.df-c.on').count() == 3 and 'À choisir' not in p.inner_text('.df-slots')); p.evaluate("document.querySelector('.df-c.on').click()"); p.wait_for_timeout(150); check('V3.6 tapping again removes it', p.locator('.df-c.on').count() == 2)
     p.evaluate("document.querySelectorAll('#dfB .df-r')[2].querySelector('.df-c.more').click()"); p.wait_for_timeout(400); r = p.evaluate("[...document.querySelectorAll('.modal .v2-row .m b')].map((e) => e.textContent.toUpperCase())"); check('V3.7 only brawlers the player owns', sorted(r) == sorted(own[tags[2]]), r)
-    p.click('.modal .v2-row >> text=Nita'); p.wait_for_timeout(500); p.evaluate("[...document.querySelectorAll('#dfB .df-r')[1].querySelectorAll('.df-c')].find((e) => /Nita/.test(e.textContent) && !e.classList.contains('on'))?.click()"); p.wait_for_timeout(200); check('V3.8 the same brawler twice is pointed out', 'Nita' in p.inner_text('.df-s .warn'), p.inner_text('.df-s'))
+    p.click('.modal .v2-row >> text=Nita'); p.wait_for_timeout(500); p.evaluate("document.querySelectorAll('#dfB .df-r')[1].querySelector('.df-c.more').click()"); p.wait_for_timeout(400); p.click('.modal .v2-row >> text=Nita'); p.wait_for_timeout(500); check('V3.8 the same brawler twice is pointed out', 'Nita' in p.inner_text('.df-s .warn'), p.inner_text('.df-s'))
     p.evaluate("[...document.querySelectorAll('.df-a .btn')].find((e) => /initialiser/.test(e.textContent)).click()"); p.wait_for_timeout(200); check('V3.9 reset', p.locator('.df-c.on').count() == 0)
     p.click('.df-map'); p.wait_for_timeout(400); p.click('.modal .v2-row >> text=Shooting Star'); p.wait_for_timeout(500); check('V3.10 a map that is not online is allowed and says so', 'pas en ligne' in p.inner_text('.df-map'))
     p.evaluate("document.querySelector('.dr-item[data-nav=combats]').click()"); p.wait_for_timeout(1200); E = [x for x in sel(days=60) if x.get('e') and x['ty'] in COMP]; g = {}; [g.setdefault(i, []).append(x) for x in E for i in set(x['e'])]
@@ -125,10 +125,16 @@ with sync_playwright() as pw:
     check('V3.15 no error', not p.errs, p.errs); c.close()
     c, p = page(); p.route('**/data.json*', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({**DATA, 'rotation': []}))); p.route('**/battles.json*', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({'updatedAt': DATA['updatedAt'], 'battles': [{k: v for k, v in x.items() if k not in 'ae'} for x in BAT]}))); go(p)
     check('V3.16 no events and no teams saved: clear messages, nothing breaks', 'ne sont pas disponibles' in p.inner_text('#brB') and 'Aucun adversaire' in p.inner_text('#cnB') and num(tiles(p)[0]) == len(sel()) and not p.errs, (p.inner_text('#brB'), p.errs)); c.close()
+    # ---------- skins ----------
+    c, p = page(); st = {'ok': False}; p.route('**/skins.json*', lambda r: r.continue_() if st['ok'] else r.fulfill(status=500, body='x')); go(p, 'skins.html'); SK = json.load(open(os.path.join(SITE, 'skins.json')))['groups']
+    check('K1 the old address opens the section inside the app', p.evaluate("document.body.dataset.tab") == 'skins' and p.is_visible('#menuBtn') and p.is_visible('#tabs'), p.url); check('K2 loading fails: message and retry', p.is_visible('#skB .btn')); st['ok'] = True; p.click('#skB .btn'); p.wait_for_timeout(700)
+    own = sum(x[1] for g in SK for x in g['skins']); t = tiles(p, '#skTop'); check('K3 owned and missing skins', [num(t[0]), num(t[1])] == [own, sum(len(g['skins']) for g in SK) - own], t)
+    p.click('.sk-b:nth-child(5)'); p.wait_for_timeout(200); p.click('#skF button:nth-child(2)'); p.wait_for_timeout(300); check('K4 rarity and missing filters', p.locator('#skB figure').count() == sum(1 - x[1] for x in SK[4]['skins'])); p.fill('#skQ', 'zzz'); p.wait_for_timeout(300); check('K5 empty search', 'Aucun skin' in p.inner_text('#skB'))
+    p.click('#moreBtn'); p.wait_for_timeout(300); check('K6 still in the actions menu', p.is_visible('#skinsBtn')); check('K7 no error', not p.errs, p.errs); c.close()
     # ---------- toutes les tailles ----------
     for wd, h in ((375, 812), (390, 844), (430, 932), (768, 1024), (1440, 900)):
         c, p = page(viewport={'width': wd, 'height': h}); go(p, ms=2000)
-        for tab in ('overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings'):
+        for tab in ('overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings', 'skins'):
             p.evaluate(f"document.querySelector('.dr-item[data-nav={tab}]').click()"); p.wait_for_timeout(600)
             out = p.evaluate("[document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('.pane.on .card *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.scroll, .tablewrap, .chips, svg'); }).slice(0, 3).map((e) => e.className)]")
             small = [] if tab != 'combats' else p.evaluate("[...document.querySelectorAll('#exCard button, #mxCard button, #exCard input')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 40; }).map((e) => e.className + ':' + e.textContent.slice(0, 15))")
