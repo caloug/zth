@@ -2,7 +2,7 @@
 // - BUILD must equal BUILD in assets/js/app.js (a test checks it). Changing it replaces the app shell on the next visit.
 // - Shell cache (zth-shell-<BUILD>) is replaced at every build. Data cache (zth-data) is KEPT across builds so the last good
 //   statistics stay available offline. JSON is keyed WITHOUT the ?t= timestamp the page adds, so there is one entry per file.
-const BUILD = 'v60';
+const BUILD = 'v61';
 const SHELL_CACHE = 'zth-shell-' + BUILD, DATA_CACHE = 'zth-data';
 const SHELL = ['./', './index.html', './assets/css/styles.css', './assets/css/chrome.css', './assets/css/bars.css', './assets/css/clean.css', './assets/css/kiln.css', './assets/css/noir.css', './assets/css/app.css', './assets/css/v2.css',
   './assets/js/fx.js', './assets/js/stats.js', './assets/js/v2.js', './assets/js/app.js', './manifest.webmanifest', './fonts/inter-300.woff2', './fonts/inter-400.woff2', './fonts/inter-600.woff2', './fonts/jbmono-300.woff2',
@@ -59,7 +59,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;                        // CDN images: straight to the network
   if (url.pathname.endsWith('.json')) { e.respondWith(jsonRequest(e, req)); return; }
-  if (req.mode === 'navigate') { e.respondWith(networkFirst(e, req, SHELL_CACHE, new URL('./index.html', self.registration.scope).href)); return; }
+  if (req.mode === 'navigate') {
+    const home = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');   // other pages keep their own copy
+    e.respondWith(networkFirst(e, req, SHELL_CACHE, home ? new URL('./index.html', self.registration.scope).href : undefined)); return;
+  }
   if (/\.(css|js)$/.test(url.pathname)) { e.respondWith(networkFirst(e, req, SHELL_CACHE)); return; }
   e.respondWith((async () => {                                       // fonts, icons, manifest: cache-first
     const hit = await caches.match(req.url); if (hit) return hit;
