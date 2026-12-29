@@ -1,6 +1,6 @@
 # ZTH Stats V2 — où on en est
 
-Dernière mise à jour : 28 décembre 2026, version v62.
+Dernière mise à jour : 29 décembre 2026, version v63.
 
 ## Fait
 - **Combats** : explorateur (recherche, map, mode, brawler, 7/30/60 jours, tri), détail en feuille avec les autres joueurs ZTH du match, séances de jeu, évolution entre deux périodes, performance par map × brawler, analyse Classé.
@@ -15,7 +15,7 @@ Dernière mise à jour : 28 décembre 2026, version v62.
 - **V3** : briefing du jour (maps en ligne et meilleur brawler de chacun), salle de draft (Guides), carnet des adversaires, deux équipes dans le détail d'un combat.
 - **Conseils** : classés par borne basse de Wilson (80 %), pour que 20 victoires sur 25 passent devant 3 sur 3. Le taux affiché reste le vrai taux.
 
-- **Skins de C.A** : section de l'app (`site/skins.json`, relevé à la main ; images dans `site/skins/`). `skins.html` ne fait que rediriger.
+- **Skins de C.A** : section de l'app (`site/skins.json`, relevé à la main ; images dans `site/skins/`). `skins.html` ne fait que rediriger. Filtre « Exclusifs » : clé `excl` (skins qu'on ne peut plus obtenir, d'après des sites de fans ; à revoir à la main).
 - **Règle** : toute nouvelle page est une section de l'app (menu, couleurs et composants de `v2.css`), jamais une page HTML à part.
 
 ## Fichiers
