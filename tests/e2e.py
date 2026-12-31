@@ -38,8 +38,8 @@ with sync_playwright() as pw:
     check('A2 #combats opens the Combats tab', p.evaluate("(document.querySelector('.pane.on') || {dataset: {}}).dataset.pane") == 'combats')
     check('A3 no JS/console errors', not errs, errs)
     check('A4 error banner hidden on success', p.is_hidden('#loadErr'))
-    p.evaluate("[...document.querySelectorAll('.seg button')].find((b) => b.dataset.sub === 'ranked').click()"); settle(p, 1200)
-    cal = p.evaluate("(() => { const g = document.querySelector('#calRk .cal-grid'), c = [...g.querySelectorAll('.cal-cell.g')], R = g.parentElement.getBoundingClientRect().right + 1; return { wins: c.length, visible: c.filter((e) => getComputedStyle(e).opacity === '1' && e.getBoundingClientRect().width > 0).length, overflow: [...g.children].filter((e) => e.getBoundingClientRect().right > R).length }; })()")
+    p.evaluate("[...document.querySelectorAll('.seg button')].find((b) => b.dataset.sub === 'ranked').click()"); settle(p, 600); p.evaluate("document.querySelector('.pane.on .subnav [data-pg=forme]').click()"); settle(p, 900)
+    cal = p.evaluate("(() => { const g = document.querySelector('#wrCal .cal-grid'), c = [...g.querySelectorAll('.cal-cell.g')], R = g.parentElement.getBoundingClientRect().right + 1; return { wins: c.length, visible: c.filter((e) => getComputedStyle(e).opacity === '1' && e.getBoundingClientRect().width > 0).length, overflow: [...g.children].filter((e) => e.getBoundingClientRect().right > R).length }; })()")
     check('A5 Ranked calendar: days >= 50% are visible and all 7 columns fit in the card (regressions: .g glyph class, 1fr overflow)', cal['wins'] > 0 and cal['visible'] == cal['wins'] and cal['overflow'] == 0, cal)
     p.evaluate("[...document.querySelectorAll('.seg button')].find((b) => /tout/i.test(b.textContent)).click()"); settle(p, 500)
     p.evaluate("document.getElementById('moreBtn').click()"); settle(p, 400); p.evaluate("document.getElementById('card').click()"); settle(p, 2500)
@@ -51,6 +51,7 @@ with sync_playwright() as pw:
     check('A7 shareable card: HD download is a 2160x2700 PNG', hdr[:8] == b'\x89PNG\r\n\x1a\n' and wh == (2160, 2700), wh)
     open(os.path.join(TMP, 'card.png'), 'wb').write(p.evaluate("fetch(document.querySelector('.card-prev').src).then(r => r.arrayBuffer()).then(b => Array.from(new Uint8Array(b)))") and bytes(p.evaluate("fetch(document.querySelector('.card-prev').src).then(r => r.arrayBuffer()).then(b => Array.from(new Uint8Array(b)))")))
     p.keyboard.press('Escape'); settle(p, 500)
+    p.evaluate("document.querySelector('.pane.on .subnav [data-pg=maps]').click()"); settle(p, 500)
     for vw in (1440, 390):
         p.set_viewport_size({'width': vw, 'height': 900}); settle(p, 500)
         xs = p.evaluate("[...document.querySelectorAll('#mxL .mx-h .m')].map((e) => Math.round(e.getBoundingClientRect().left))")
