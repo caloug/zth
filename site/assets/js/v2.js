@@ -4,8 +4,7 @@
 window.ZV2 = (api) => {
   const { $, el, F, IMG, img, mode, modeId, M, DT, DD, zDay, name: nice } = api, Z = window.ZStats;
   const S = { kind: 'all', days: 30, q: '', map: null, mode: null, brawler: null, sort: 'new', shown: 10, mxKind: 'trophy', mxSort: 'n', mxQ: '', mxAll: false, mxOpen: new Set(),
-    seN: 4, seOpen: new Set(), trD: 7, tmD: 30, tmT: 'p', reT: 't', vsD: 30, bgQ: '', bgF: 'all', bgS: 'tr', bgAll: false, rkD: 30, brAll: false, dfMap: null, dfSel: {}, cnWho: 'me', cnSide: 'e', cnSort: 'n', cnAll: false,
-    skF: 'all', skR: null, skQ: '', skAll: new Set(), skGem: false };
+    seN: 4, seOpen: new Set(), trD: 7, tmD: 30, tmT: 'p', reT: 't', vsD: 30, bgQ: '', bgF: 'all', bgS: 'tr', bgAll: false, rkD: 30, brAll: false, dfMap: null, dfSel: {}, cnWho: 'me', cnSide: 'e', cnSort: 'n', cnAll: false };
   const plural = (n, a, b) => F(n) + ' ' + (n > 1 ? b || a + 's' : a);
   const btn = (cls, txt, fn, label) => { const b = el('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (label) b.setAttribute('aria-label', label); return b; };
   const flt = (host, items, cur, set, label) => { host.setAttribute('role', 'group'); if (label) host.setAttribute('aria-label', label); host.replaceChildren(...items.map(([k, t]) => { const b = btn(null, t, () => set(k)); b.setAttribute('aria-pressed', String(cur === k)); return b; })); };
@@ -311,34 +310,8 @@ window.ZV2 = (api) => {
     w.append(el('p', 'note', 'Jouer ' + (e ? 'contre' : 'avec') + ' un brawler n\'explique pas à lui seul une victoire ou une défaite.')); sheet(bn(id), w); w.closest('.modal').classList.add('bare');
   }
 
-  // ---------- 15. skins de C.A (skins.json : relevé à la main dans le Catalogue du jeu, pas par l'API) ----------
-  let skD = null, skState = 'idle'; const price = (g) => { try { const p = JSON.parse(localStorage.getItem('prices') || '{}')[g.k]; if (Number.isFinite(p) && p >= 0) return p; } catch (_) {} return g.price; };
-  const skSee = 'IntersectionObserver' in window ? new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('see'); skSee.unobserve(e.target); } }), { rootMargin: '500px' }) : null;   // les planches d'images ne se chargent qu'à l'approche
-  async function skLoad() { skState = 'loading'; try { const r = await fetch('skins.json'); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); if (!Array.isArray(j.groups)) throw new Error('JSON invalide'); skD = j; skState = 'ok'; } catch (_) { skState = 'error'; } draw('skCard'); }
-  function skins() {
-    const top = $('skTop'), box = $('skB'); if (!skD) { if (skState === 'error') { top.replaceChildren(); box.replaceChildren(empty('La collection n\'a pas pu être chargée.', 'Réessayer', skLoad)); } else { top.replaceChildren(...sk(3, 'line')); box.replaceChildren(); if (skState === 'idle') skLoad(); } return; }
-    const X = skD.excl, ex = new Set(X ? X.own : []), xv = S.skF === 'x', G = skD.groups, have = (g) => g.skins.filter((x) => x[1]).length, sum = (f) => G.reduce((a, g) => a + f(g), 0), own = sum(have), tot = sum((g) => g.skins.length), st = el('div', 'sts');
-    const gems = el('details', 'v2-more'), val = sum((g) => have(g) * price(g)), miss = sum((g) => (g.skins.length - have(g)) * price(g)); gems.open = S.skGem;
-    st.append(stat('Skins possédés', F(own), 'sur ' + F(tot)), stat('Il en manque', F(tot - own)), stat('Icônes de joueur', F(skD.icons[0]), 'sur ' + F(skD.icons[1])));
-    const sm = el('summary', null, 'Valeur estimée : ' + F(val) + ' gemmes'), form = el('div', 'sk-price'); gems.ontoggle = () => { S.skGem = gems.open; };
-    G.forEach((g) => { const l = el('label'), i = el('input'); i.type = 'number'; i.min = 0; i.inputMode = 'numeric'; i.value = price(g); i.onchange = () => { try { const p = JSON.parse(localStorage.getItem('prices') || '{}'); p[g.k] = Math.max(0, +i.value || 0); localStorage.setItem('prices', JSON.stringify(p)); } catch (_) {} draw('skCard'); }; l.append(el('span', null, g.label), i); form.append(l); });
-    gems.append(sm, el('p', 'note', 'Nombre de skins × un prix habituel par rareté, que tu peux changer. Les skins manquants coûteraient environ ' + F(miss) + ' gemmes. C\'est une estimation, pas une valeur de revente.'), form);
-    const bars = el('div', 'sk-r'); G.forEach((g) => { const n = have(g), on = S.skR === g.k, b = btn('sk-b' + (on ? ' on' : ''), null, () => { S.skR = on ? null : g.k; S.skAll.clear(); draw('skCard'); }, g.label + ' : ' + n + ' sur ' + g.skins.length), i = el('i'), u = el('u'); u.style.cssText = 'width:' + 100 * n / g.skins.length + '%;background:' + g.col; i.append(u); b.setAttribute('aria-pressed', String(on)); b.append(el('span', null, g.label), el('b', null, n + ' / ' + g.skins.length), i); bars.append(b); });
-    top.replaceChildren(st, gems, bars); flt($('skF'), [['all', 'Tous'], ['0', 'Manquants'], ['1', 'Possédés'], ...(X ? [['x', 'Exclusifs']] : [])], S.skF, (k) => { S.skF = k; if (k === 'x') S.skR = null; S.skAll.clear(); draw('skCard'); }, 'Filtre');
-    const q = Z.norm(S.skQ), out = [], xg = el('div', 'sk-g'); G.forEach((g) => {
-      if (S.skR && S.skR !== g.k) return; const l = g.skins.map((x, i) => [x[0], x[1], i]).filter((x) => (S.skF === 'all' || (xv ? ex.has(x[0]) : String(x[1]) === S.skF)) && (!q || Z.norm(x[0]).includes(q))); if (!l.length) return;
-      const all = S.skAll.has(g.k) || S.skR === g.k || !!q || xv, grid = xv ? xg : el('div', 'sk-g'); if (skSee) skSee.observe(grid); else grid.classList.add('see');
-      (all ? l : l.slice(0, 9)).forEach(([n, o, i]) => { const f = el('figure', 's-' + g.k + (o ? '' : ' no')), d = el('div'); d.style.backgroundPosition = i % 10 * 100 / 9 + '% ' + (g.rows > 1 ? Math.floor(i / 10) * 100 / (g.rows - 1) : 0) + '%'; d.style.backgroundSize = '1000% ' + g.rows * 100 + '%'; const c = el('figcaption', null, n); if (!o) c.append(el('small', null, 'Manquant')); else if (ex.has(n)) c.append(el('small', 'sk-x', 'Exclusif')); f.append(d, c); grid.append(f); });
-      if (!xv) out.push(el('h3', 'sub', g.label + ' · ' + F(l.length)), grid); if (!all && l.length > 9) out.push(btn('btn more', 'Afficher les ' + l.length, () => { S.skAll.add(g.k); draw('skCard'); }, 'Afficher les ' + l.length + ' skins ' + g.label)); });
-    if (xv) {   // exclusifs : skins qu'on ne peut plus obtenir ; ceux que C.A n'a pas sont absents du Catalogue, donc sans image ni rareté
-      const n = xg.childElementCount, L = S.skR ? [] : X.missing.map(([t, l]) => [t, l.filter((x) => !q || Z.norm(x).includes(q) || Z.norm(t).includes(q))]).filter((x) => x[1].length), dl = el('dl', 'sk-l');
-      if (n) out.push(el('h3', 'sub', 'C.A les a · ' + n), xg);
-      if (L.length) { L.forEach(([t, l]) => { const d = el('dt', null, t); d.append(el('span', null, String(l.length))); dl.append(d, el('dd', null, l.join(', '))); }); out.push(el('h3', 'sub', 'C.A ne les a pas · ' + L.reduce((a, x) => a + x[1].length, 0)), dl); }
-      if (out.length) out.push(el('p', 'note', 'Skins qu\'on ne peut plus obtenir, d\'après des sites de fans le ' + X.asOf.split('-').reverse().join('.') + '. Supercell n\'a pas de liste officielle et peut toujours en remettre un en vente. Ceux que C.A n\'a pas sont cachés dans le Catalogue du jeu : ils ne comptent pas dans les skins manquants.'));
-    }
-    box.replaceChildren(...(out.length ? out : [empty('Aucun skin ne correspond.')])); $('skN').textContent = 'Compte principal, relevé dans le Catalogue du jeu le ' + skD.asOf.split('-').reverse().join('.') + '. Ces données ne se mettent pas à jour toutes seules : l\'API ne donne pas les skins.';
-  }
-  { let t; $('skQ').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { S.skQ = e.target.value; draw('skCard'); }, 120); }); }
+  // ---------- 15. skins de C.A : tout est dans skins.js ----------
+  const skins = window.ZSkins.card({ api, btn, flt, stat, sheet, empty, sk, plural, draw });
 
   // ---------- dessin ----------
   const CARDS = [['rkCard', ranked], ['brCard', briefing], ['exCard', explorer], ['seCard', sessions], ['mxCard', maps], ['cnCard', carnet], ['trCard', trends], ['tmCard', team], ['reCard', records], ['vsCard', versus], ['bgCard', brawlers], ['dfCard', draft], ['skCard', skins]];
