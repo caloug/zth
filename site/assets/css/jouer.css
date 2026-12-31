@@ -1,0 +1,15 @@
+/* jouer.css — « À jouer maintenant », bandeau et carte « Pause ? ». Chargé après v2.css, dont il reprend les couleurs et les rayons. */
+html body .pane > #jnCard { border-top: 0; } #jnB { margin-top: 16px; }
+html body #jnWho button { min-height: 44px; }
+.jn-b { width: 100%; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; align-items: center; min-height: 76px; margin: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: 400 15px/1.35 var(--font-ui); }
+button.jn-b { cursor: pointer; } button.jn-b:active { opacity: .6; } button.jn-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 18px; }
+.jn-i { position: relative; width: 76px; height: 76px; border-radius: 18px; background: var(--surface2); } .jn-i > img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.jn-i > img.mo { position: absolute; right: -5px; bottom: -5px; width: 28px; height: 28px; border-radius: 0; object-fit: contain; } .jn-i.md { display: grid; place-items: center; } .jn-i.md > img { width: 46px; height: 46px; border-radius: 0; object-fit: contain; }
+.jn-b .m > * { display: block; overflow-wrap: anywhere; } .jn-b .m b { font: 700 25px/1.15 var(--font-head); letter-spacing: -.02em; margin-bottom: 3px; } .jn-b .m small { font-size: 13px; color: var(--muted); }
+.jn-w, .jn-m, .pa-t { margin: 14px 0 0; font: 400 15px/1.45 var(--font-ui); } .jn-w:first-child { margin: 0 0 16px; } #jnB .note { margin: 8px 0 0; }
+.jn-m { display: flex; align-items: center; gap: 10px; margin-top: 10px; } .jn-m img { flex: none; width: 28px; height: 28px; border-radius: 9px; object-fit: cover; } .jn-m b, .pa-t b, .pa-now p b { font-weight: 700; }
+.jn-time { margin: 10px 0 0; font: 500 14px/1.4 var(--font-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.jn-f { display: flex; align-items: center; gap: 14px; margin-top: 14px; } .jn-f[hidden], .jn-time[hidden], .pa-now[hidden] { display: none; } html body .jn-f .btn { min-height: 46px; padding-inline: 22px; border: 0; background: var(--surface2); } .jn-f span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pa-t { margin: 0; }
+.pa-now { box-sizing: border-box; padding: 14px 16px; border-radius: 18px; background: var(--surface2); font: 400 14px/1.45 var(--font-ui); } .pa-now > b { font-weight: 600; font-size: 15px; } .pa-now p { margin: 3px 0 0; color: var(--muted); } .pa-now p b { color: var(--fg); }
+@media (min-width: 1000px) { .pane.on > :is(#jnCard, #paNow) { grid-column: 1 / -1; } }

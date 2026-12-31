@@ -1466,6 +1466,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   let API; if (window.ZV2) V2 = ZV2(API = { $, el, F, IMG, img, mode, modeId, M, DT, DD, zDay, name: repBrawler, data: () => data, player: () => player(), histKey: () => hist && hist.updatedAt, hist: () => hist, archive: () => ({ list: repArch || [], ver: repS.ver, state: repS.state, cached: repS.cached }),
     reloadArchive: () => repArchive(true), battleRow: battleRowEl, setTab: (t, u) => setTab(t, u), setSub: (k) => setSub(k), setSel: (t) => setSel(t), lineChart, rankTier, zp, DDay, until, vs: () => [A, B], reload: () => load(), fresh: () => ({ k: ZStats.freshness(data && data.updatedAt, Date.now(), offlineMode).k, sync: lastSync, live: liveState }) });
   if (V2 && window.ZBilan) { const bl = ZBilan.mount(API), d = V2.draw; V2.draw = (f) => { d(f); bl.draw(); }; }   // le bandeau du Bilan suit chaque rendu
+  if (V2 && window.ZJouer) V2 = ZJouer.mount(V2, { $, el, IMG, img, mode, name: repBrawler, data: () => data, player: () => player(), archive: () => ({ list: repArch || [], ver: repS.ver, state: repS.state }) });
   M.init();
   let curTab = 'overview';
   const scrolls = {}; let leaveT;

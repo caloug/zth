@@ -39,6 +39,7 @@
 <link rel="stylesheet" href="assets/css/v2.css">
 <link rel="stylesheet" href="assets/css/bilan.css">
 <link rel="stylesheet" href="assets/css/skins.css">
+<link rel="stylesheet" href="assets/css/jouer.css">
 </head>
 <body class="loading">
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
@@ -129,6 +130,14 @@
   <div class="pane" data-pane="skins"></div>
 
   <section class="bil-card" id="bilanCard" data-tab="overview" data-o="0" aria-label="Bilan" hidden></section>
+  <section class="pa-now" id="paNow" data-tab="overview" data-o="0.4" role="status" hidden></section>
+  <section class="card" id="jnCard" data-tab="overview" data-o="0.5">
+    <h2>À jouer maintenant</h2>
+    <div class="flt wide" id="jnWho" role="group" aria-label="Avec qui"><button type="button" data-k="team" aria-pressed="true">Avec l'équipe</button><button type="button" data-k="solo" aria-pressed="false">Solo</button></div>
+    <div class="v2-body" id="jnB" aria-live="polite"></div>
+    <p class="jn-time" id="jnTime" role="timer" hidden></p>
+    <div class="jn-f" id="jnFoot" hidden><button type="button" class="btn" id="jnMore">Autre idée</button><span id="jnPos"></span></div>
+  </section>
   <section class="grid" data-tab="overview" data-o="1">
     <div class="card acc" style="--c: var(--purple)"><p class="lbl">Victoires récentes</p><div class="wr" id="kWr">—</div></div>
     <div class="card acc" style="--c: #2BB673"><p class="lbl">Victoires 3c3</p><div class="big" id="k3">—</div><p class="note" id="kSd">—</p></div>
@@ -191,6 +200,12 @@
     <div class="v2-body" id="seL"></div>
     <button class="btn more" id="seMore" type="button" hidden>Afficher plus</button>
     <p class="note">Une séance regroupe les combats séparés de 30 minutes au plus. Les trophées ne comptent que les parties à trophées.</p>
+  </section>
+
+  <section class="card" id="paCard" data-tab="combats" data-o="1.15" data-any>
+    <h2>Pause ?</h2>
+    <div class="v2-body" id="paB"></div>
+    <p class="note">Combats d'une même séance sur 60 jours, Trophées et Classé réunis. Un écart n'est annoncé que s'il a peu de chances de venir du hasard.</p>
   </section>
 
   <section class="card" id="trCard" data-tab="combats" data-o="1.3" data-any>
@@ -423,6 +438,7 @@
 <script src="assets/js/skins.js"></script>
 <script src="assets/js/v2.js"></script>
 <script src="assets/js/bilan.js"></script>
+<script src="assets/js/jouer.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>
