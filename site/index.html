@@ -37,6 +37,7 @@
 <!-- app.css : la présentation « application » (menu glissant, barre du bas), chargée en dernier. -->
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/v2.css">
+<link rel="stylesheet" href="assets/css/bilan.css">
 </head>
 <body class="loading">
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
@@ -172,6 +173,7 @@
   <div class="pane" data-pane="kings"></div>
   <div class="pane" data-pane="skins"></div>
 
+  <section class="bil-card" id="bilanCard" data-tab="overview" data-o="0" aria-label="Bilan" hidden></section>
   <section class="grid" data-tab="overview" data-o="1">
     <div class="card acc" style="--c: var(--purple)"><p class="lbl">Victoires récentes</p><div class="wr" id="kWr">—</div></div>
     <div class="card acc" style="--c: #2BB673"><p class="lbl">Victoires 3c3</p><div class="big" id="k3">—</div><p class="note" id="kSd">—</p></div>
@@ -446,6 +448,7 @@
       <button class="dr-item" type="button" data-nav="monde"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.8 2.6 4.3 5.8 4.3 9s-1.5 6.4-4.3 9c-2.8-2.6-4.3-5.8-4.3-9s1.5-6.4 4.3-9z"/></svg><span>Monde</span></button>
       <button class="dr-item" type="button" data-nav="kings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18"/><path d="M4 18 3 9l5 4 4-7 4 7 5-4-1 9z"/></svg><span>Rois suisses</span></button>
       <button class="dr-item" type="button" data-nav="skins"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg><span>Skins de C.A</span></button>
+      <button class="dr-item" type="button" id="bilanBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M6 14c3-2.5 5 1.5 7.5 0S16.5 11.5 18 11.5"/></svg><span>Bilan</span></button>
     </nav>
     <h2 class="dr-h">Joueurs</h2>
     <div class="dr-players" id="drPlayers"></div>
@@ -461,6 +464,7 @@
 <script src="assets/js/fx.js"></script>
 <script src="assets/js/stats.js"></script>
 <script src="assets/js/v2.js"></script>
+<script src="assets/js/bilan.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

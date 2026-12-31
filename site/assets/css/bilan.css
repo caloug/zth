@@ -1,0 +1,32 @@
+/* bilan.css — bandeau de l'Aperçu et story du Bilan. Couleurs de l'icône (vagues sur charbon), les mêmes dans les deux thèmes, comme l'image partagée. */
+.bil-card { position: relative; margin: 0 0 14px; } .bil-card[hidden] { display: none; }
+.bil-open { position: relative; display: block; width: 100%; height: 84px; padding: 0; border: 0; border-radius: 24px; overflow: hidden; background: linear-gradient(#2A2B31, #101013); color: #fff; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bil-open:active { opacity: .85; } .bil-open .bil-w { position: absolute; right: 0; bottom: 0; width: 62%; height: 100%; -webkit-mask: linear-gradient(90deg, transparent, #000 60%); mask: linear-gradient(90deg, transparent, #000 60%); }
+.bil-bt { position: relative; display: grid; gap: 5px; padding: 0 76px 0 20px; } .bil-bt b { font: 800 19px/1.15 var(--font-head); letter-spacing: -.02em; } .bil-bt small { font: 600 13px/1.25 var(--font-ui); color: #E4E4E9; text-shadow: 0 1px 6px #101013; }
+.bil-off { position: absolute; top: 20px; right: 10px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; font-size: 15px; cursor: pointer; } .bil-off::before { content: ""; position: absolute; inset: 6px; z-index: -1; border-radius: 50%; background: rgba(27, 11, 7, .62); } .bil-off { z-index: 1; }
+.bil-open:focus-visible, .bil-off:focus-visible { outline: 2px solid var(--accent-t); outline-offset: 2px; }
+
+.bil { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: #0B0B0D; color: #fff; outline: 0; animation: bilIn .22s ease-out; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.bil.out { opacity: 0; transition: opacity .18s ease; pointer-events: none; }
+.bil-f { position: relative; container-type: size; width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom)); background: linear-gradient(#2A2B31, #101013 70%); }
+.bil-f > .bil-w { position: absolute; left: 0; bottom: 0; width: 300%; height: 52%; transform: translate3d(calc(var(--i, 0) * -9%), calc(var(--up, 0) * 7%), 0); transition: transform .7s cubic-bezier(.22, 1, .36, 1); margin-bottom: -12%; }
+.bil-z { position: absolute; top: 0; bottom: 0; width: 34%; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; } .bil-z.l { left: 0; } .bil-z.r { right: 0; width: 66%; } .bil-z:disabled { cursor: default; } .bil-z[hidden] { display: none; }
+.bil-p { position: relative; display: flex; gap: 5px; height: 4px; pointer-events: none; } .bil-p i { flex: 1; border-radius: 2px; background: rgba(255, 255, 255, .26); } .bil-p .on { background: #fff; }
+.bil-h { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 10px; pointer-events: none; } .bil-who { flex: 1; min-width: 0; display: grid; gap: 3px; } .bil-who b { font: 800 18px/1.2 var(--font-head); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bil-who small { font: 600 13px/1.25 var(--font-ui); color: #C9C9D0; }
+.bil-x { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .13); color: #fff; font: 600 16px/1 var(--font-ui); cursor: pointer; pointer-events: auto; } .bil-x[hidden] { display: none; } .bil-x:first-child { font-size: 26px; padding-bottom: 4px; }
+.bil-s { position: relative; align-self: flex-start; display: flex; margin: 8px 0 0 -12px; } .bil-s button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #A9A9B2; font: 600 14px/1 var(--font-ui); cursor: pointer; } .bil-s [aria-pressed="true"] { color: #fff; text-decoration: underline 2px #FF7B32; text-underline-offset: 7px; }
+.bil-c { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; pointer-events: none; }
+.bil-t { flex: 0 0 62%; display: flex; flex-direction: column; justify-content: center; min-height: 0; animation: bilUp .42s cubic-bezier(.22, 1, .36, 1); }
+.bil-t > b { font: 800 min(46cqw, calc(168cqw / var(--n, 3)), 25cqh) / 1 var(--font-head); letter-spacing: -.05em; white-space: nowrap; margin-left: -.03em; font-variant-numeric: normal; }
+.bil-t > p { max-width: 17em; margin: 12px 0 0; font: 700 clamp(18px, 5.9cqw, 25px)/1.3 var(--font-head); letter-spacing: -.01em; text-wrap: balance; } .bil-t.msg > p { color: #C9C9D0; }
+.bil-i { width: min(26cqw, 14cqh); height: min(26cqw, 14cqh); margin-bottom: 14px; border-radius: 22px; object-fit: cover; background: rgba(255, 255, 255, .08); } .bil-i[hidden] { display: none; }
+@container (max-height: 640px) { .bil-i { display: none; } }   /* petit écran : le chiffre passe avant l'image */
+.bil-a { position: relative; display: flex; gap: 10px; min-height: 52px; pointer-events: none; }
+html body .bil-go { flex: 1; display: grid; place-items: center; height: 52px; box-sizing: border-box; padding: 0 18px; border: 0; border-radius: 9999px; background: #fff; color: #1B0B07; font: 700 16px/1 var(--font-ui); text-decoration: none; cursor: pointer; pointer-events: auto; } html body .bil-go.alt { background: #1B0B07; color: #fff; } .bil-go:active, .bil-x:active { opacity: .8; }
+.bil.sharing .bil-s { display: none; } .bil.sharing .bil-p { visibility: hidden; } .bil.sharing .bil-c { margin: 16px 0; align-items: center; justify-content: center; }
+.bil-img { max-width: 100%; max-height: 100%; min-height: 0; border-radius: 20px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); pointer-events: auto; -webkit-touch-callout: default; animation: bilUp .3s ease-out; }
+.bil :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 3px; } .bil .bil-z:focus-visible { outline-offset: -8px; border-radius: 28px; }
+@media (min-width: 560px) and (min-height: 560px) { .bil-f { width: min(460px, calc((100dvh - 40px) * .5625)); min-width: 340px; height: min(860px, calc(100dvh - 40px)); border-radius: 32px; padding: 18px 24px 24px; } }
+@keyframes bilIn { from { opacity: 0; } } @keyframes bilUp { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { .bil, .bil * { animation: none !important; transition: none !important; } }
+html[data-motion="off"] :is(.bil, .bil *) { animation: none !important; transition: none !important; }
