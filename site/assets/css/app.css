@@ -2,7 +2,7 @@
 /* Couleurs de l'icône : braise pour l'accent, texte foncé dessus en sombre (6,5:1), blanc en clair. Les défaites sont un rose froid,
    pour qu'un bouton choisi ne se lise jamais comme une défaite. --p1 à --p3 : une couleur par joueur dans les graphiques. */
 html body { --accent: #FF5A2C !important; --accent-rgb: 255 90 44 !important; --accent-t: #FF8A5E !important; --accent-press: #DB4318 !important; --on-accent: #1A0703 !important; --pill-a: var(--accent); --pill-b: var(--accent); --bad: #FF6F9C; --p1: #F4F4F5; --p2: #FFB340; --p3: #5AA2FF; }
-html body.light { --accent: #CF3C0C !important; --accent-rgb: 207 60 12 !important; --accent-t: #B0340A !important; --accent-press: #A32E08 !important; --on-accent: #fff !important; --bad: #BE1558; --p1: #27272A; --p2: #B36B00; --p3: #1F63CF; }
+html body.light { --accent: #CF3C0C !important; --accent-rgb: 207 60 12 !important; --accent-t: #B0340A !important; --accent-press: #A32E08 !important; --on-accent: #fff !important; --pill-a: var(--accent); --pill-b: var(--accent); --bad: #BE1558; --p1: #27272A; --p2: #B36B00; --p3: #1F63CF; }
 html body .btn.pri, html body .btn.pri:hover:not(:disabled), html body .seg button.on, html body .flt button[aria-pressed="true"], html body .rng button[aria-pressed="true"], ::selection { color: var(--on-accent); }
 html body .btn.pri:active { background: var(--accent-press) !important; filter: none; }
 html body { --surface: #171719; --surface2: #2A2A2E; --glass: rgba(38, 38, 42, .72); --edge: rgba(255, 255, 255, .09); --panel: #171719; --panel2: #222225; --flat: #222225; --r: 24px; }
