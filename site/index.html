@@ -40,8 +40,6 @@
 </head>
 <body class="loading">
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
-<div class="bg-fx" aria-hidden="true"><i class="stars-1"></i><i class="stars-2"></i></div>
-<div class="gradient-blur" aria-hidden="true"></div>
 <div class="wrap">
   <header class="topbar" id="topbar">
     <button class="icon-btn glass" id="menuBtn" type="button" aria-label="Ouvrir le menu" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15h10"/></svg></button>
@@ -66,71 +64,27 @@
   <!-- Écran d'accueil : montré une fois par session (voir homeMode dans app.js), sauf arrivée via un lien ?p=
        direct. Cliquer sur un joueur appelle enterApp() puis cache cette section pour de bon. -->
   <section class="home-screen" id="homeScreen" hidden>
-    <nav class="home-nav">
-      <button class="home-logo" type="button" id="homeLogoBtn" aria-label="ZTH — haut de la page"><img src="icon-192.png" alt="" width="26" height="26"><b>ZTH</b></button>
-      <div class="home-links" role="navigation" aria-label="Navigation de l'accueil">
-        <button type="button" data-home-scroll="homeHero">Accueil</button>
-        <button type="button" data-home-scroll="homeTeam">Notre équipe</button>
-        <button type="button" id="homeNavStats" data-home-enter="overview">Statistiques</button>
-        <button type="button" id="homeNavGuides" data-home-enter="tierlist">Guides</button>
-      </div>
-    </nav>
-
-    <section class="home-hero rv" id="homeHero">
-      <p class="home-eyebrow">ZTH</p>
-      <h1 class="home-title">WE ARE <span>ZTH</span>.</h1>
-      <p class="home-sub">THREE PLAYERS. ONE TEAM.</p>
-      <p class="home-tag">Une équipe. Une passion. Un objectif.</p>
-      <div class="home-hero-btns">
-        <button class="btn pri" type="button" data-home-scroll="homeTeam">Voir l'équipe</button>
-        <button class="btn" type="button" data-home-enter="overview">Explorer les stats</button>
-      </div>
+    <section class="home-hero" id="homeHero">
+      <div class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <h1 class="home-title">ZTH</h1>
+      <p class="home-sub">Trois joueurs, une équipe.</p>
+      <p class="home-fig" id="homeFig"></p>
+      <button class="btn" type="button" id="homeEnter">Voir les stats</button>
     </section>
-
-    <section class="home-team rv" id="homeTeam">
-      <p class="home-kicker">Notre équipe</p>
+    <section id="homeTeam" hidden>
+      <h2 class="home-h">L'équipe</h2>
       <div class="home-grid" id="homeGrid"></div>
+      <p class="note" id="homeFormN">Carrés : les 10 derniers combats, le plus récent à droite.</p>
     </section>
-
-    <section class="home-numbers rv" id="homeNumbers">
-      <p class="home-kicker">L'équipe en chiffres</p>
-      <div class="home-num-grid" id="homeNumbersGrid"></div>
-    </section>
-
-    <section class="home-rank rv">
-      <p class="home-kicker">Classement interne</p>
-      <div class="home-rank-list" id="homeRank"></div>
-    </section>
-
-    <section class="home-activity rv" id="homeActivitySection" hidden>
-      <div class="ghead"><p class="home-kicker" style="margin:0">Derniers combats</p><button type="button" class="lnk" data-home-enter="combats">Tout voir →</button></div>
+    <section id="homeActivitySection" hidden>
+      <div class="ghead"><h2 class="home-h">Derniers combats</h2><button type="button" class="lnk" data-home-enter="combats">Tout voir</button></div>
       <div class="bl" id="homeActivity"></div>
-    </section>
-
-    <section class="home-identity rv">
-      <p>Trois joueurs réunis par la même passion. ZTH, c'est notre équipe, notre progression et notre envie de repousser nos limites.</p>
-    </section>
-
-    <section class="home-quicknav rv">
-      <p class="home-kicker">Explorer ZTH</p>
-      <div class="home-quick-grid">
-        <button type="button" data-home-enter="combats">Combats</button>
-        <button type="button" data-home-enter="brawlers">Brawlers</button>
-        <button type="button" data-home-enter="equipe">Équipe</button>
-        <button type="button" data-home-enter="tierlist">Guides</button>
-      </div>
-    </section>
-
-    <section class="home-cta rv">
-      <h2>READY TO ENTER ZTH?</h2>
-      <p>Découvre nos performances, nos statistiques et notre progression.</p>
-      <button class="btn pri home-cta-btn" type="button" id="homeEnter">Découvrir ZTH Stats →</button>
     </section>
   </section>
 
   <div id="appBody">
   <section class="hero">
-    <canvas class="hero-fx" id="heroFx" aria-hidden="true"></canvas><div class="hero-veil" aria-hidden="true"></div>
+    <div class="waves soft" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="hero-top">
       <div class="hero-id">
         <img class="avatar" id="hAva" alt="" hidden>

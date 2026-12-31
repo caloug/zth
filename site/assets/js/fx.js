@@ -1,4 +1,4 @@
-/* fx.js — lumière générée côté navigateur : rubans WebGL, animations de tuiles, champ spectral, titre glyphe par glyphe,
+/* fx.js — lumière générée côté navigateur : animations de tuiles, champ spectral, titre glyphe par glyphe,
    révélations au défilement et dock à effet de loupe (ressort). Tout est coupé si le mouvement est réduit. */
 (function () {
   'use strict';
@@ -17,33 +17,6 @@
     window.addEventListener('resize', () => { if (vis && calm()) still(); });
   }
 
-  // ---------- rubans additifs (WebGL) avec repli canvas 2D ----------
-  const FS = 'precision mediump float; uniform vec2 r; uniform float t;' +
-    'float rb(vec2 u,float off,float f1,float f2,float ph,float w){float y=.5+off+.16*sin(u.x*f1+t*.35+ph)+.09*sin(u.x*f2-t*.22+ph*1.7);return smoothstep(w,0.,abs(u.y-y));}' +
-    'void main(){vec2 u=gl_FragCoord.xy/r;float a=rb(u,.06,3.1,7.3,0.,.11),b=rb(u,-.04,2.3,5.9,2.1,.13),c=rb(u,0.,3.9,8.1,4.2,.09);' +
-    'vec3 col=a*vec3(.937,.137,.235)+b*vec3(.560,.050,.150)+c*vec3(.980,.380,.220);' +
-    'col+=.12*exp(-pow(length((u-.5)*vec2(1.,1.6)),2.)*4.)*vec3(.90,.15,.22);' +
-    'float al=clamp(max(max(col.r,col.g),col.b),0.,1.);gl_FragColor=vec4(col,al);}';
-  function ribbons2d(cv) {
-    const c = cv.getContext('2d'), cols = ['rgba(239,35,60,.5)', 'rgba(143,13,38,.45)', 'rgba(250,97,56,.36)'], P = [[.06, 3.1, 7.3, 0], [-.04, 2.3, 5.9, 2.1], [0, 3.9, 8.1, 4.2]];
-    loop(cv, (t, w, h) => { c.clearRect(0, 0, w, h); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = h * .07;
-      P.forEach(([off, f1, f2, ph], i) => { c.strokeStyle = cols[i]; c.beginPath(); for (let x = 0; x <= w; x += 8) { const u = x / w, y = .5 + off + .16 * Math.sin(u * f1 + t * .35 + ph) + .09 * Math.sin(u * f2 - t * .22 + ph * 1.7); x ? c.lineTo(x, h * (1 - y)) : c.moveTo(x, h * (1 - y)); } c.stroke(); }); });
-  }
-  Z.ribbons = (cv) => {
-    if (!cv) return;
-    let gl = null; try { gl = cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true }); } catch (_) {}
-    if (!gl) { ribbons2d(cv); return; }
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
-    const vs = sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'), fs = sh(gl.FRAGMENT_SHADER, FS), pr = gl.createProgram();
-    if (!vs || !fs) { ribbons2d(cv); return; }
-    gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { ribbons2d(cv); return; }
-    gl.useProgram(pr); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const ur = gl.getUniformLocation(pr, 'r'), ut = gl.getUniformLocation(pr, 't'); gl.clearColor(0, 0, 0, 0);
-    loop(cv, (t, w, h) => { gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(ur, w, h); gl.uniform1f(ut, t); gl.drawArrays(gl.TRIANGLES, 0, 3); }, { dpr: 1.25, still: 3.4 });
-  };
-
   // ---------- quatre animations de tuiles, chacune illustre sa tuile ----------
   const W = (a) => 'rgba(255,255,255,' + a + ')';
   const TILE = {
@@ -54,10 +27,10 @@
   };
   Z.tiles = () => document.querySelectorAll('canvas[data-fx]').forEach((cv) => { const f = TILE[cv.dataset.fx], c = cv.getContext('2d'); if (f && c) loop(cv, (t, w, h, d) => { c.clearRect(0, 0, w, h); c.save(); c.scale(d, d); f(c, t, w / d, h / d); c.restore(); }); });
 
-  // ---------- champ spectral : une barre par heure, la meilleure plage en indigo dans un cadre ----------
+  // ---------- champ spectral : une barre par heure, la meilleure plage en couleur dans un cadre ----------
   Z.spectrum = (cv, bins, best, capEl, hzEl) => {
     if (!cv) return; const c = cv.getContext('2d'), max = Math.max(1, ...bins.map((b) => b.n)); let prog = calm() ? 1 : 0, hover = -1, t0 = 0, raf = 0;
-    const acc = () => getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#6366F1', fg = () => document.body.classList.contains('light') ? '10,10,10' : '255,255,255';
+    const acc = () => getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#FF5A2C', fg = () => document.body.classList.contains('light') ? '10,10,10' : '255,255,255';
     const defCap = 'Meilleure plage · ' + best.n + ' combats', defHz = best.a + 'h–' + (best.b + 1) + 'h · ' + best.wr + ' %';
     const setTxt = () => { if (hover >= 0) { const b = bins[hover]; capEl.textContent = hover + 'h · ' + b.n + ' combat' + (b.n > 1 ? 's' : ''); hzEl.textContent = b.n ? Math.round(100 * b.w / b.n) + ' %' : '—'; } else { capEl.textContent = defCap; hzEl.textContent = defHz; } };
     const draw = () => {

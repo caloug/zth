@@ -101,8 +101,8 @@
   const zDay = (v) => { const z = zp(v instanceof Date ? v : battleDate(v)); return z.y + '-' + String(z.mo).padStart(2, '0') + '-' + String(z.d).padStart(2, '0'); };
   const zHour = (v) => zp(v instanceof Date ? v : battleDate(v)).h;
   const empty = (box, msg) => { box.replaceChildren(el('div', 'empty', msg)); };
-  const PCOL = (i) => ['var(--y)', 'var(--pink)', 'var(--purple)'][i] || PAL[i % PAL.length];
-  const PHEX = (i) => ['#FFC93C', '#FF3D7F', '#6C3BFF'][i] || PAL[i % PAL.length];
+  const PCOL = (i) => ['var(--p1)', 'var(--p2)', 'var(--p3)'][i] || PAL[i % PAL.length];
+  const PHEX = (i) => ['#F4F4F5', '#FFB340', '#5AA2FF'][i] || PAL[i % PAL.length];
 
   // Nice round tick values between lo and hi
   const niceTicks = (lo, hi, n = 4) => {
@@ -427,8 +427,8 @@
     // ---- KPI numbers count up from 0 on open / player switch ----
     o.kpis = () => { if (calm()) return; document.querySelectorAll('.pane[data-pane="overview"] .big').forEach((n) => { const t = n.textContent.trim(); if (!/^\d[\d\s\u00a0\u202f]*$/.test(t) || n.children.length) return; const v = parseInt(t.replace(/\D/g, ''), 10); if (v > 0) tween(n, 0, v, 700, F); }); };
     o.homeBat = () => {
-      const l = [...((player().recent && player().recent.list) || [])].reverse().slice(0, 3);   // les 3 derniers combats, quels que soient les filtres de la section Combats
-      [['batHome', 'homeBat'], ['homeActivity', 'homeActivitySection']].forEach(([box, sec]) => { const d = document.getElementById(box), c = document.getElementById(sec); if (d) d.replaceChildren(...l.map(battleRowEl)); if (c) c.hidden = !l.length; });
+      const l = [...((player().recent && player().recent.list) || [])].reverse().slice(0, 3), d = document.getElementById('batHome'), c = document.getElementById('homeBat');   // les 3 derniers combats, quels que soient les filtres de la section Combats
+      if (d) d.replaceChildren(...l.map(battleRowEl)); if (c) c.hidden = !l.length;
     };
     document.addEventListener('click', (e) => { if (e.target.id === 'homeAll') setTab('combats', true); });
     document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#brandHome')) { showHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
@@ -447,7 +447,7 @@
     const host = () => { let h = document.getElementById('toasts'); if (!h) { h = document.createElement('div'); h.id = 'toasts'; h.setAttribute('aria-live', 'polite'); document.body.append(h); } return h; };
     o.toast = (text, kind) => { const t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.textContent = (kind === 'ok' ? '✓ ' : kind === 'bad' ? '⚠ ' : '') + text; host().append(t); setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 220); }, 3800); };
     o.burst = (anchor) => { if (calm() || !anchor) return; const r = anchor.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.className = 'pt'; const a = (i / 12) * Math.PI * 2 + Math.random() * .4, d = 28 + Math.random() * 26; s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;background:${i % 3 ? '#FFC93C' : '#6C3BFF'}`; document.body.append(s); setTimeout(() => s.remove(), 800); } };
+      for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.className = 'pt'; const a = (i / 12) * Math.PI * 2 + Math.random() * .4, d = 28 + Math.random() * 26; s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;background:${i % 3 ? '#FFC060' : '#FF5A2C'}`; document.body.append(s); setTimeout(() => s.remove(), 800); } };
     o.achieve = (icon, title, detail) => { const c = document.createElement('div'); c.className = 'ach'; c.setAttribute('role', 'status');
       const b = document.createElement('span'); b.className = 'ach-b'; b.textContent = icon; const tx = document.createElement('div'); tx.innerHTML = '<b></b><small></small>'; tx.firstChild.textContent = title; tx.lastChild.textContent = detail;
       const x = document.createElement('button'); x.type = 'button'; x.className = 'ach-x'; x.setAttribute('aria-label', 'Fermer'); x.textContent = '✕'; const close = () => { c.classList.add('out'); setTimeout(() => c.remove(), 220); }; x.onclick = close;
@@ -600,23 +600,11 @@
   if (!sel) { try { sel = localStorage.getItem('cf-player'); } catch (_) {} }
   // Écran d'accueil (choix du joueur) : montré une fois par session, sauf lien direct avec ?p=.
   let homeMode = false; try { homeMode = !cameFromUrl && !sessionStorage.getItem('cf-entered'); } catch (_) {}
-  let homeRevealed = false;
-  const homeAnimateNums = (sec) => { if (M.calm()) return; sec.querySelectorAll('.home-num-v[data-final]').forEach((n) => { const to = +n.dataset.final || 0, suf = n.dataset.suffix || ''; M.tween(n, 0, to, 900, (v) => F(v) + suf); }); };
-  const homeReveal = () => {
-    if (homeRevealed) return; homeRevealed = true;
-    const els = document.querySelectorAll('#homeScreen .rv'); if (!els.length) return;
-    if (!('IntersectionObserver' in window) || M.calm()) { els.forEach((e) => e.classList.add('in')); return; }
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); if (e.target.id === 'homeNumbers') homeAnimateNums(e.target); io.unobserve(e.target); } }), { threshold: 0, rootMargin: '0px 0px -8% 0px' });
-    els.forEach((e) => io.observe(e));
-  };
-  const showHome = () => { homeMode = true; document.body.classList.add('pre-home'); const h = $('homeScreen'); if (h) h.hidden = false; homeReveal(); };
+  const showHome = () => { homeMode = true; document.body.classList.add('pre-home'); const h = $('homeScreen'); if (h) h.hidden = false; };
   const enterApp = () => { homeMode = false; try { sessionStorage.setItem('cf-entered', '1'); } catch (_) {} document.body.classList.remove('pre-home'); const h = $('homeScreen'); if (h) h.hidden = true; };
   if (homeMode) showHome();
-  // Navigation de l'écran d'accueil : défilement vers une section, ou entrée directe dans l'app.
+  // Boutons de l'écran d'accueil : entrée directe dans l'app.
   document.addEventListener('click', (e) => {
-    const go = e.target.closest && e.target.closest('[data-home-scroll]');
-    if (go) { const t = $(go.dataset.homeScroll); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (e.target.closest && e.target.closest('#homeLogoBtn')) { const t = $('homeHero'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const en = e.target.closest && e.target.closest('[data-home-enter]');
     if (en || e.target.id === 'homeEnter') { enterApp(); setTab(en ? en.dataset.homeEnter : 'overview', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   });
@@ -685,6 +673,30 @@
     return { set, refresh: () => { if (curIcon && cache.has(curIcon)) apply(cache.get(curIcon)); } };
   })();
 
+  // ---------- écran d'accueil : le total de l'équipe, les joueurs (clic = entrer dans l'app sur ce profil), les derniers combats ----------
+  function renderHome(ps) {
+    const host = $('homeGrid'); if (!host) return;
+    const sg = (v) => (v > 0 ? '+' : '') + F(v), short = (x) => x.name.replace(/^ZTH\|/, ''), pick = (x) => { enterApp(); setSel(x.tag); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    const wk = ps.map((x) => x.week && x.week.trophies).filter((v) => typeof v === 'number'), sum = wk.reduce((a, b) => a + b, 0), fig = $('homeFig');
+    fig.replaceChildren(el('b', null, F(ps.reduce((a, x) => a + (x.trophies || 0), 0)) + ' trophées'), ' au total'); if (wk.length === ps.length) fig.append(el('br'), el('b', null, sg(sum)), ' en 7 jours');
+    host.replaceChildren(...[...ps].sort((a, b) => b.trophies - a.trophies).map((x) => {
+      const on = x.tag === sel && !homeMode, c = el('button', 'sq-card'); c.type = 'button'; c.setAttribute('aria-current', String(on)); c.onclick = () => pick(x);
+      const src = SQUAD_PHOTO[x.tag] || (x.icon ? IMG.icon(x.icon) : null), m = el('span'), v = el('span', 'sq-v'), l = ((x.recent && x.recent.list) || []).slice(-10);
+      m.append(el('b', 'sq-nm', x.name)); m.style.minWidth = 0;
+      if (l.length) { const f = el('span', 'sq-form'), w = l.filter((b) => b.result === 'win').length, d = l.filter((b) => b.result === 'loss').length; f.setAttribute('role', 'img'); f.setAttribute('aria-label', 'Derniers combats : ' + repPlural(w, 'victoire', 'victoires') + ', ' + repPlural(d, 'défaite', 'défaites')); l.forEach((b) => f.append(el('i', b.result === 'win' ? 'w' : b.result === 'loss' ? 'l' : ''))); m.append(f); }
+      v.append(el('b', null, F(x.trophies))); const t = x.week && x.week.trophies; v.append(el('small', null, typeof t === 'number' ? sg(t) + ' en 7 j' : 'trophées'));
+      c.append(src ? img(src, 'sq-ic', '') : el('span', 'sq-ic', short(x).charAt(0)), m, v); return c;
+    }));
+    $('homeTeam').hidden = !ps.length; $('homeFormN').hidden = !host.querySelector('.sq-form');
+    // Un match joué à plusieurs est dans la liste de chacun, à la même seconde et sur la même map : une seule ligne, avec tous les noms.
+    const all = new Map(); ps.forEach((x) => ((x.recent && x.recent.list) || []).forEach((b) => { const k = b.time + '|' + b.map, o = all.get(k); if (o) o.who.push(x); else all.set(k, { b, who: [x] }); }));
+    const rows = [...all.values()].sort((a, b) => String(b.b.time).localeCompare(String(a.b.time))).slice(0, 4).map(({ b, who }) => {
+      const r = battleRowEl(b), s = r.querySelector('.m small'); s.replaceChildren(who.map(short).join(', ') + (b.map ? ' · ' + b.map : ''));
+      const go = (e) => { if ((e.type === 'click' || e.key === 'Enter' || e.key === ' ') && sel !== who[0].tag) setSel(who[0].tag); }; r.addEventListener('click', go); r.addEventListener('keydown', go);   // le détail du combat se lit pour le joueur choisi
+      return r; });
+    $('homeActivity').replaceChildren(...rows); $('homeActivitySection').hidden = !rows.length;
+  }
+
   // ---------- render ----------
   function render() { try {
     const ps = data.players; const p = player(); sel = p.tag;
@@ -736,56 +748,7 @@
     const leadTag = ps.reduce((m, x) => x.trophies > m.trophies ? x : m, ps[0]).tag;
     ps.forEach((x) => { const b = el('button', 'chip' + (x.tag === leadTag ? ' lead' : '')); const sv = seen(x.lastBattle); b.append(el('span', 'sdot ' + sv.cls)); if (x.icon) b.append(img(IMG.icon(x.icon), null, '')); b.append(x.name + ' · ' + F(x.trophies) + ' 🏆'); b.title = sv.label; b.setAttribute('aria-pressed', x.tag === p.tag); b.onclick = () => setSel(x.tag); ch.append(b); });
 
-    // écran d'accueil — présentation de l'équipe, clic = entrer dans l'app sur ce profil
-    { const host = $('homeGrid'); if (host) { host.replaceChildren();
-      ps.forEach((x) => {
-        const card = el('button', 'sq-card' + (x.tag === p.tag && !homeMode ? ' on' : '')); card.type = 'button';
-        card.setAttribute('aria-current', x.tag === p.tag && !homeMode ? 'true' : 'false');
-        card.onclick = () => { enterApp(); setSel(x.tag); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-        const head = el('div', 'sq-head');
-        const photo = SQUAD_PHOTO[x.tag];
-        if (photo) head.append(img(photo, 'sq-ic', ''));
-        else if (x.icon) head.append(img(IMG.icon(x.icon), 'sq-ic', ''));
-        const nm = el('div', 'sq-nm'); nm.append(el('b', null, x.name));
-        if (x.tag === leadTag) nm.append(el('span', 'sq-crown', ' 👑'));
-        head.append(nm, el('span', 'sdot ' + seen(x.lastBattle).cls));
-        const tro = el('div', 'sq-tro'); tro.append(F(x.trophies), ' 🏆');
-        card.append(head, tro); host.append(card);
-      });
-    } }
-
-    // écran d'accueil — l'équipe en chiffres (données réelles, pas inventées)
-    { const host = $('homeNumbersGrid'); if (host) { host.replaceChildren();
-      const wrs = ps.map((x) => x.recent && x.recent.winRate).filter((v) => v != null);
-      const battles = ps.reduce((s, x) => s + ((x.recent && x.recent.list && x.recent.list.length) || 0), 0);
-      const stats = [
-        ['Trophées de l’équipe', ps.reduce((s, x) => s + (x.trophies || 0), 0), ''],
-        ['Meilleur score', ps.length ? Math.max(...ps.map((x) => x.trophies || 0)) : null, ''],
-        ['Combats récents', battles, ''],
-        ['Victoires récentes', wrs.length ? Math.round(wrs.reduce((a, b) => a + b, 0) / wrs.length) : null, ' %'],
-      ];
-      stats.forEach(([lbl, val, suf]) => {
-        const c = el('div', 'home-num');
-        const big = el('div', 'big home-num-v', val == null ? '—' : F(val) + suf);
-        if (val != null) { big.dataset.final = val; big.dataset.suffix = suf; }
-        c.append(big, el('p', 'home-num-lbl', lbl)); host.append(c);
-      });
-    } }
-
-    // écran d'accueil — classement interne aux trophées actuels (données réelles)
-    { const host = $('homeRank'); if (host) { host.replaceChildren();
-      const medal = ['gold', 'silver', 'bronze'], ic = ['🥇', '🥈', '🥉'];
-      [...ps].sort((a, b) => b.trophies - a.trophies).forEach((x, i) => {
-        const row = el('button', 'home-rank-row' + (medal[i] ? ' ' + medal[i] : '')); row.type = 'button';
-        row.onclick = () => { enterApp(); setSel(x.tag); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-        row.append(el('span', 'home-rank-medal', ic[i] || (i + 1) + '.'));
-        const photo = SQUAD_PHOTO[x.tag];
-        if (photo) row.append(img(photo, 'home-rank-ic', '')); else if (x.icon) row.append(img(IMG.icon(x.icon), 'home-rank-ic', ''));
-        row.append(el('span', 'home-rank-nm', x.name));
-        row.append(el('span', 'home-rank-v', F(x.trophies) + ' 🏆'));
-        host.append(row);
-      });
-    } }
+    renderHome(ps);
 
     // KPIs
     const w = $('kWr'); w.replaceChildren();
@@ -816,7 +779,7 @@
       const onOwned = name.includes('stellaires') ? p.missing.starPowers.length : name.includes('Gadgets') ? p.missing.gadgets.length : null;
       const locked = onOwned == null ? 0 : Math.max(0, miss - onOwned);
       top.append(el('b', null, name), miss > 0 ? el('span', 'miss-n', F(miss) + ' manquant' + (miss > 1 ? 's' : '')) : el('span', 'done', '✓ Complet'));
-      const t = el('div', 'track'); const f = el('div', 'fill'); f.style.width = pct(o) + '%'; f.style.background = miss > 0 ? 'linear-gradient(90deg,#6C3BFF,#FF3D7F)' : 'var(--ok)'; t.append(f);
+      const t = el('div', 'track'); const f = el('div', 'fill'); f.style.width = pct(o) + '%'; f.style.background = miss > 0 ? 'var(--accent)' : 'var(--ok)'; t.append(f);
       it.append(top, t, el('div', 'note', F(o.owned) + ' / ' + F(o.total) + ' · ' + Math.round(pct(o)) + ' %' + (locked ? ' · dont ' + F(locked) + ' sur des brawlers pas encore débloqués' : ''))); mb.append(it);
     });
     const ml = $('missLists'); ml.replaceChildren();
@@ -910,7 +873,7 @@
     ps.map((x) => { const step = x.trophies >= 100000 ? 10000 : 5000; const next = Math.floor(x.trophies / step) * step + step; return { x, next, go: next - x.trophies, pc: (x.trophies - (next - step)) / step * 100 }; })
       .sort((a, b) => a.go - b.go).forEach(({ x, next, go, pc }) => {
         const box = el('div'); const top = el('div', 'ms-top'); top.append(el('b', null, x.name + ' → ' + F(next) + ' 🏆'), el('span', 'ms-go', 'encore ' + F(go)));
-        const t = el('div', 'track'); const f = el('div', 'fill'); f.style.width = pc + '%'; f.style.background = 'linear-gradient(90deg,#6C3BFF,#FFC93C)'; t.append(f); box.append(top, t);
+        const t = el('div', 'track'); const f = el('div', 'fill'); f.style.width = pc + '%'; f.style.background = 'var(--accent)'; t.append(f); box.append(top, t);
         const pace = paceOf(x.tag);
         if (pace && pace > 0) { const days = Math.ceil(go / pace); const dt = new Date(Date.now() + days * 864e5); box.append(el('div', 'ms-eta', days <= 120 ? `à ce rythme : ~${DDay.format(dt)}` : 'à ce rythme : dans plusieurs mois')); }
         else if (pace != null && pace <= 0) box.append(el('div', 'ms-eta', 'en baisse ces derniers jours'));
@@ -1029,9 +992,8 @@
     try { await Promise.all([document.fonts.load('800 60px Manrope'), document.fonts.load('700 60px Manrope'), document.fonts.load('600 28px Inter'), document.fonts.load('400 24px Inter')]); await document.fonts.ready; } catch (_) {}
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const x = c.getContext('2d'); x.scale(scale, scale);
     const HEAD = '"Manrope", "Inter", system-ui, sans-serif', SANS = '"Inter", system-ui, -apple-system, sans-serif';
-    const cs = getComputedStyle(document.body), AC = (document.body.classList.contains('light') ? '' : cs.getPropertyValue('--accent').trim()) || '#EF233C';
-    const AR = (cs.getPropertyValue('--accent-rgb').trim() || '239 35 60').split(/\s+/).join(','), TINT = cs.getPropertyValue('--tint').trim() || '#1A0505', ON = cs.getPropertyValue('--on-accent').trim() || '#000';
-    const C = { red: AC, redD: '#B91C1C', text: '#FFFFFF', mute: '#A1A1AA', dim: '#71717A', line: 'rgba(255,255,255,.10)', ok: '#3DDC84', bad: '#FF8A96' };
+    const AC = '#FF5A2C', AR = '255,90,44', TINT = '#1C0A05', ON = '#1A0703';   // l'image est toujours sombre, quel que soit le thème du site
+    const C = { red: AC, redD: '#B91C1C', text: '#FFFFFF', mute: '#A1A1AA', dim: '#71717A', line: 'rgba(255,255,255,.10)', ok: '#3DDC84', bad: '#FF6F9C' };
     const sp = (px) => { try { x.letterSpacing = px + 'px'; } catch (_) {} };
     // fond : noir, voile bordeaux en haut, halo rouge, grille masquée, quelques étoiles
     const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, TINT); bg.addColorStop(.55, '#000'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
@@ -1491,7 +1453,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   })();
   const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings', 'skins'];
   const DOCK_TABS = ['overview', 'combats', 'brawlers']; // la barre du bas ; les autres sections sont dans le menu (« Plus »)
-  window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.ribbons(document.getElementById('heroFx')); ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
+  window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
   (function layoutTabs() {
     TAB_LIST.forEach((t) => {
       const pane = document.querySelector(`.pane[data-pane="${t}"]`); if (!pane) return;
