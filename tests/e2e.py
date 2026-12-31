@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     p.set_viewport_size({'width': 390, 'height': 844}); settle(p, 400)
     def accent(): return p.evaluate("(() => { const v = getComputedStyle(document.body).getPropertyValue('--accent').trim(); const m = v.match(/^#(..)(..)(..)$/); if (!m) return [v, null]; const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [v, Math.round((h * 60 + 360) % 360)]; })()")
     settle(p, 800); a1 = accent()
-    check('A9 the accent is the app blue', a1[0].upper() == '#2F7CF6', a1)
+    check('A9 the accent is the ember of the icon', a1[0].upper() == '#FF5A2C', a1)
     p.evaluate("[...document.querySelectorAll('.chip')].find((e) => /P_AAA/.test(e.textContent)).click()"); settle(p, 1500)
     check('A10 the accent stays the same for every player', accent() == a1 and 'P_AAA111' in name_of(p), accent())
     p.evaluate("[...document.querySelectorAll('.chip')].find((e) => /P_BBB/.test(e.textContent)).click()"); settle(p, 1500)

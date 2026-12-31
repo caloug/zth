@@ -1,7 +1,7 @@
 /* clean.css — dernière couche : un seul accent, surfaces plates, deux rayons, verre réservé à la navigation,
    espacements sur une grille de 4 px, aucun halo ni dégradé décoratif, mouvement uniquement sur ce qui est cliquable. */
-:root, body, body.light { --accent: #7B5CFF; --accent-t: #AFA2FF; --pill-a: var(--accent); --pill-b: var(--accent); --r: 16px; --r-s: 12px; --hero: #141728; --flat: var(--panel2, var(--panel)); }
-body.light { --accent: #5B3FE0; --accent-t: #5B3FE0; --hero: #1B1F3A; }
+:root, body, body.light { --r: 16px; --r-s: 12px; --hero: #141728; --flat: var(--panel2, var(--panel)); }
+body.light { --hero: #1B1F3A; }
 
 /* fonds plats */
 html body, html body.light { background: var(--bg); }

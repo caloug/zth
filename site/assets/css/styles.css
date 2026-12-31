@@ -180,7 +180,7 @@
   .bc img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; display: block; background: var(--grid); }
   .bc-t { font-size: 12.5px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bc-s { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .bc-p { position: absolute; top: 3px; left: 3px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 7px; background: #6C3BFF; color: #fff; font: 13px/22px "Lilita One", sans-serif; border: 2px solid #fff; }
+  .bc-p { position: absolute; top: 3px; left: 3px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 7px; background: var(--accent); color: var(--on-accent); font: 13px/22px "Lilita One", sans-serif; border: 2px solid #fff; }
   .bc-p.max { background: #FFB800; color: #2A1600; }
   .bc-x { position: absolute; top: 3px; right: 4px; font-size: 11px; color: #FFD34D; text-shadow: 0 1px 1px #000; }
   .bc.lock img { filter: grayscale(1) brightness(.45); } .bc.lock .bc-t { color: var(--muted); }

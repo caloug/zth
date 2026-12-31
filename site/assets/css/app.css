@@ -1,9 +1,14 @@
 /* app.css — présentation « application » : fond noir uni, boutons ronds flottants, menu glissant, petite barre du bas. */
-html body, html body.light { --accent: #2F7CF6 !important; --accent-rgb: 47 124 246 !important; --accent-t: #5A9BFF !important; --accent-press: #1F63CF !important; --pill-a: #2F7CF6; --pill-b: #2F7CF6; --on-accent: #fff !important; }
+/* Couleurs de l'icône : braise pour l'accent, texte foncé dessus en sombre (6,5:1), blanc en clair. Les défaites sont un rose froid,
+   pour qu'un bouton choisi ne se lise jamais comme une défaite. --p1 à --p3 : une couleur par joueur dans les graphiques. */
+html body { --accent: #FF5A2C !important; --accent-rgb: 255 90 44 !important; --accent-t: #FF8A5E !important; --accent-press: #DB4318 !important; --on-accent: #1A0703 !important; --pill-a: var(--accent); --pill-b: var(--accent); --bad: #FF6F9C; --p1: #F4F4F5; --p2: #FFB340; --p3: #5AA2FF; }
+html body.light { --accent: #CF3C0C !important; --accent-rgb: 207 60 12 !important; --accent-t: #B0340A !important; --accent-press: #A32E08 !important; --on-accent: #fff !important; --bad: #BE1558; --p1: #27272A; --p2: #B36B00; --p3: #1F63CF; }
+html body .btn.pri, html body .btn.pri:hover:not(:disabled), html body .seg button.on, html body .flt button[aria-pressed="true"], html body .rng button[aria-pressed="true"], ::selection { color: var(--on-accent); }
+html body .btn.pri:active { background: var(--accent-press) !important; filter: none; }
 html body { --surface: #171719; --surface2: #2A2A2E; --glass: rgba(38, 38, 42, .72); --edge: rgba(255, 255, 255, .09); --panel: #171719; --panel2: #222225; --flat: #222225; --r: 24px; }
-html body.light { --surface: #F4F4F5; --surface2: #E4E4E7; --glass: rgba(255, 255, 255, .8); --edge: rgba(0, 0, 0, .08); --panel: #F4F4F5; --panel2: #EBEBEE; --flat: #EBEBEE; --accent-t: #1F63CF !important; }
-html body .bg-fx, html body .gradient-blur, html body .home-nav, html body .tb-brand::before { display: none; }
-html body .card, html body .intro-card, html body .sq-card { background: var(--surface); border-color: transparent; border-radius: 24px; box-shadow: none; }
+html body.light { --surface: #F4F4F5; --surface2: #E4E4E7; --glass: rgba(255, 255, 255, .8); --edge: rgba(0, 0, 0, .08); --panel: #F4F4F5; --panel2: #EBEBEE; --flat: #EBEBEE; }
+html body .tb-brand::before { display: none; }
+html body .card, html body .intro-card { background: var(--surface); border-color: transparent; border-radius: 24px; box-shadow: none; }
 
 /* ---------- barre du haut : boutons flottants, sans bandeau ---------- */
 html body .topbar { top: 0; gap: 10px; margin: -14px -4px 0; padding: calc(10px + env(safe-area-inset-top)) 0 10px; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -44,7 +49,7 @@ html.dr-lock { overflow: hidden; }
 .dr-item[aria-current], .dr-player[aria-current], .dr-item:active, .dr-player:active { background: rgba(127, 127, 140, .2); }
 .dr-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 22px calc(16px + env(safe-area-inset-bottom)); max-width: 520px; width: 100%; box-sizing: border-box; }
 .dr-foot button { appearance: none; border: 0; cursor: pointer; font: 700 16px/1 var(--font-ui); }
-.dr-main { height: 50px; padding: 0 24px; border-radius: 9999px; background: #2F7CF6; color: #fff; }
+.dr-main { height: 50px; padding: 0 24px; border-radius: 9999px; background: var(--accent); color: var(--on-accent); }
 .dr-tools { display: flex; border-radius: 9999px; border: 1px solid var(--edge); background: var(--glass); }
 .dr-tools button { display: grid; place-items: center; width: 52px; height: 48px; background: none; color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { .drawer, .dr-scroll, .dr-foot { transition: none; } .dr-scroll, .dr-foot { transform: none; } }
@@ -61,10 +66,10 @@ html body .tb-status { position: absolute; left: 56px; bottom: 14px; font-size: 
 html body .icon-btn:focus-visible { outline-color: var(--accent); }
 html body .tb-brand { margin-top: 0; margin-bottom: 16px; align-self: center; }
 html body .tb-status { bottom: 10px; line-height: 14px; }
-/* l'animation de la carte joueur passe au bleu */
-html body #heroFx { filter: hue-rotate(225deg) saturate(.85); opacity: .7; }
 /* fondu sous l'en-tête : le contenu qui défile ne se mélange plus au titre */
 html body .topbar::before { content: ""; position: absolute; z-index: -1; left: -20px; right: -20px; top: 0; height: calc(100% + 26px); display: block; opacity: 1; border: 0; pointer-events: none; background: linear-gradient(to bottom, var(--bg) 0, var(--bg) 72%, transparent); }
+/* le point d'état garde sa couleur quand il pulse (sinon la braise le ferait lire « en retard ») */
+html body .tb-status .live::after { background: inherit; }
 /* un titre long passe au-dessus de ses boutons au lieu d'être écrasé */
 @media (max-width: 640px) { html body .pane > .card > .ghead:has(.rng) > h2 { flex: 1 1 100%; } }
 /* plus de violet */
@@ -72,3 +77,43 @@ html body { --purple: var(--accent); }
 html body .wk-cards > * { background: var(--surface2) !important; border-color: transparent; }
 /* MVP : une carte, comme le reste */
 html body .band-red { margin-inline: 0; padding: 26px 20px; border-radius: 24px; }
+
+/* ---------- vagues de l'icône ----------
+   Quatre calques SVG qui se répètent ; seul leur transform bouge, donc le processeur graphique fait tout. Arrêtées si le mouvement est réduit. */
+.waves { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.waves i { position: absolute; left: 0; bottom: 0; width: 200%; background-repeat: repeat-x; background-size: 50% 100%; animation: waveX 46s linear infinite; }
+.waves i:nth-child(1) { height: 100%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%238A1620'/%3E%3Cstop offset='1' stop-color='%235E0D16'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' d='M0 90C120 30 300 20 480 90S1080 150 1200 90V400H0Z'/%3E%3C/svg%3E"); animation-duration: 64s; }
+.waves i:nth-child(2) { height: 76%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23F0402A'/%3E%3Cstop offset='1' stop-color='%23B31A20'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' d='M0 70C160 130 330 150 560 80S1040 10 1200 70V400H0Z'/%3E%3C/svg%3E"); animation-duration: 52s; animation-direction: reverse; }
+.waves i:nth-child(3) { height: 52%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23FF7B32'/%3E%3Cstop offset='1' stop-color='%23E63A22'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' d='M0 90C130 30 280 20 450 80S1070 150 1200 90V400H0Z'/%3E%3C/svg%3E"); animation-duration: 44s; }
+.waves i:nth-child(4) { height: 27%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23FFC060'/%3E%3Cstop offset='1' stop-color='%23FF7A30'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' d='M0 60C150 120 380 140 600 70S1050 0 1200 60V400H0Z'/%3E%3C/svg%3E"); animation-duration: 36s; animation-direction: reverse; }
+@keyframes waveX { to { transform: translate3d(-50%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) { .waves i { animation: none; } }
+html[data-motion="off"] .waves i { animation: none; }
+/* version calme en haut de la carte joueur : plus sombre, et fondue dans la carte avant le texte */
+.waves.soft { height: 128px; bottom: auto; border-radius: 28px 28px 0 0; opacity: .62; } .waves.soft i { height: auto; bottom: 0; }
+.waves.soft i:nth-child(1) { top: 14px; } .waves.soft i:nth-child(2) { top: 38px; } .waves.soft i:nth-child(3) { top: 62px; } .waves.soft i:nth-child(4) { top: 86px; }
+.waves.soft::after { content: ""; position: absolute; inset: 40px 0 0; background: linear-gradient(rgba(23, 23, 25, 0), #171719 92%); }
+/* les deux cartes à vagues restent sombres en thème clair : leurs textes gardent les couleurs du thème sombre */
+html body :is(.hero, .home-hero) { --muted: #A1A1AA; --fg: #fff; } html body .hero .pill { background: rgba(255, 255, 255, .1) !important; border-color: transparent; color: #E4E4E7; } html body .hero .seen { color: var(--muted); }
+html body .hero .hero-id { align-items: center; } html body .hero .name { line-height: 1.12; margin: 0 0 6px; } html body .hero .name .zg { background-image: linear-gradient(#fff 45%, #C9C9D0); }
+
+/* ---------- page d'accueil ---------- */
+.home-screen { width: 100%; max-width: 920px; margin: 0 auto; padding: 0 0 24px; display: grid; gap: 36px; } .home-screen[hidden] { display: none; }
+.home-hero { position: relative; min-height: 424px; box-sizing: border-box; padding: 30px 24px 24px; border-radius: 32px; overflow: hidden; display: flex; flex-direction: column; color: #fff; background: linear-gradient(#2A2B31, #17171A 60%); }
+.home-hero > :not(.waves) { position: relative; z-index: 1; } .home-hero .waves { top: auto; height: 196px; }
+.home-title { margin: 0; font: 800 clamp(84px, 27vw, 136px)/.86 var(--font-head); letter-spacing: -.065em; margin-left: -.04em; }
+.home-sub { margin: 16px 0 0; font: 600 19px/1.3 var(--font-head); letter-spacing: -.01em; }
+.home-fig { margin: 18px 0 0; font: 400 14px/1.4 var(--font-ui); color: #C9C9D0; font-variant-numeric: tabular-nums; min-height: 40px; } .home-fig b { color: #fff; font-weight: 600; }
+html body .home-hero .btn { align-self: stretch; min-height: 54px; margin-top: auto; border: 0; background: #fff !important; color: #17171A; font-size: 16px; } html body .home-hero .btn:active { background: #E9E9EC !important; }
+.home-hero .btn:focus-visible { outline: 3px solid #17171A; outline-offset: -6px; border-radius: 9999px; }
+.home-h { margin: 0 0 12px; font: 700 21px/1.25 var(--font-head); letter-spacing: -.015em; } .home-screen .ghead { margin: 0 0 6px; } .home-screen .ghead .home-h { margin: 0; }
+.home-grid { display: grid; gap: 8px; }
+.sq-card { width: 100%; box-sizing: border-box; min-height: 84px; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px 14px 14px; border: 0; border-radius: 22px; background: var(--surface); color: inherit; font: 400 13px/1.3 var(--font-ui); text-align: left; cursor: pointer; transition: background .15s ease; }
+.sq-card:active { background: var(--surface2); } @media (hover: hover) { .sq-card:hover { background: var(--surface2); } } .sq-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 22px; }
+.sq-ic { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--surface2); font: 700 22px/1 var(--font-head); }
+.sq-nm { display: block; font: 600 17px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-form { display: flex; gap: 3px; margin-top: 9px; } .sq-form i { width: 100%; max-width: 11px; height: 11px; border-radius: 4px; background: var(--muted); opacity: .45; } .sq-form .w { background: var(--ok); opacity: 1; } .sq-form .l { background: var(--bad); opacity: 1; }
+.sq-v { text-align: right; font-variant-numeric: tabular-nums; } .sq-v b { display: block; font: 700 20px/1.15 var(--font-head); letter-spacing: -.01em; } .sq-v small { display: block; margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+.home-screen .note { margin: 10px 0 0; }
+@media (min-width: 600px) { .home-hero { min-height: 480px; } }
+@media (min-width: 860px) { .home-screen .home-h { min-height: 44px; display: flex; align-items: center; margin: 0 0 6px; } .home-screen { grid-template-columns: 1fr 1fr; gap: 40px 32px; } .home-hero { grid-column: 1 / -1; min-height: 500px; padding: 40px; } .home-hero .waves { height: 240px; } html body .home-hero .btn { align-self: flex-start; min-width: 220px; } }
