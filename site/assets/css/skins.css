@@ -1,0 +1,47 @@
+/* skins.css — section « Skins de C.A ». Chargé après v2.css, dont il reprend les couleurs et les composants. */
+html body .pane > #skCard { border-top: 0; } #skTop .sk { margin-bottom: 8px; } #skCard .note a { color: inherit; } #skCard [hidden] { display: none; }
+#skCard .ghead { flex-wrap: nowrap; margin-bottom: 14px; } html body #skEd { min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--muted); font: 500 14px/1 var(--font-ui); text-decoration: none; cursor: pointer; } html body #skCard.edit #skEd { color: var(--accent-t); font-weight: 600; }
+html body #skCard .ghead h2 { margin: 0; } #skV:disabled { opacity: .45; }
+
+/* chiffres et raretés */
+.sk-r { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0 0 14px; }
+.sk-b { display: grid; grid-template-columns: 1fr auto; gap: 10px 8px; align-items: center; min-height: 62px; padding: 12px 14px; border: 2px solid transparent; border-radius: 16px; background: var(--surface); color: var(--fg); font: 500 14px/1.2 var(--font-ui); text-align: left; cursor: pointer; } .sk-b.on { border-color: var(--accent); } .sk-b b { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; } .sk-b i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; } .sk-b u { display: block; height: 100%; border-radius: 3px; }
+.sk-price { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; } .sk-price label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; } .sk-price input { width: 72px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 12px; background: var(--surface); color: var(--fg); font: 600 16px var(--font-ui); }
+
+/* modification */
+.sk-p { margin: 0 0 16px; padding: 14px 16px; border-radius: 16px; background: var(--surface2); font-size: 14px; line-height: 1.45; } .sk-p p { margin: 0 0 8px; } .sk-p p:last-child { margin: 0; }
+.sk-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } html body .sk-act .btn { flex: 1 1 auto; min-height: 44px; padding: 0 11px; font-size: 14px; border: 0; background: var(--surface); } html body #skCard .btn:disabled { opacity: .45; cursor: default; }
+.sk-bar { position: sticky; z-index: 5; bottom: calc(88px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; margin: 16px 0; padding: 7px 7px 7px 18px; border-radius: 9999px; border: 1px solid var(--line); background: var(--surface2); box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .6); } .sk-bar > span { flex: 1; min-width: 0; font: 600 14px/1.25 var(--font-ui); } .sk-bar small { display: block; font-size: 12px; font-weight: 500; color: var(--bad); } html body .sk-bar .btn { min-height: 44px; padding: 0 15px; border: 0; border-radius: 9999px; } html body .sk-bar .btn:not(.pri) { background: var(--surface); }
+@media (max-width: 359px) { .sk-b { grid-template-columns: 1fr; gap: 6px; } .sk-price { grid-template-columns: 1fr; } .sk-bar { padding-left: 14px; } .sk-bar > span { font-size: 13px; } html body .sk-bar .btn { padding: 0 11px; font-size: 13.5px; } }
+.sk-ta { width: 100%; box-sizing: border-box; padding: 14px; border: 0; border-radius: 16px; background: var(--surface2); color: var(--fg); font: 400 16px/1.45 var(--font-ui); resize: vertical; }
+
+/* grille : toute la case se touche, l'étoile est posée dessus */
+.sk-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 14px 8px; } @media (max-width: 359px) { .sk-g { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
+.sk-g figure { position: relative; margin: 0; min-width: 0; } .sk-t { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; } .sk-t::after { content: ""; position: absolute; inset: 0; border-radius: 16px; } .edit .sk-t { scroll-margin-bottom: 170px; } .sk-t:focus-visible { outline: none; } .sk-t:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sk-im { display: block; aspect-ratio: 1; border-radius: 16px; background-color: var(--surface); background-repeat: no-repeat; } .no .sk-im { filter: grayscale(1) brightness(.55); }
+.sk-g figcaption { margin-top: 6px; font: 500 12.5px/1.3 var(--font-ui); text-align: center; overflow-wrap: anywhere; } .sk-g small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); } .sk-g small.sk-x { color: #f5c518; font-weight: 600; } body.light .sk-g small.sk-x { color: #7a5b00; }
+.sk-w { position: absolute; z-index: 1; top: 0; left: 0; width: 44px; height: 44px; padding: 0 8px 8px 0; border: 0; background: none; color: transparent; -webkit-text-stroke: 1.5px #fff; font: 400 21px/1 var(--font-ui); cursor: pointer; } .sk-w[aria-pressed="true"] { color: #FFC93C; -webkit-text-stroke-color: #FFC93C; } .sk-w:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 14px; }
+/* La coche verte fait partie des images du jeu : un skin changé reçoit la sienne, posée par-dessus. */
+.chg::before { content: "✓"; position: absolute; z-index: 1; top: -3px; right: -3px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #1B7F3B; color: #fff; font: 700 15px/1 var(--font-ui); pointer-events: none; } .chg.out::before { content: "✕"; background: #3A3A40; } .edit .chg .sk-im { box-shadow: 0 0 0 2px var(--accent); } .edit .chg small { color: var(--accent-t); font-weight: 600; }
+.see .s-rare .sk-im, .see.s-rare .sk-im { background-image: url(../../skins/rare.webp); }
+.see .s-super .sk-im, .see.s-super .sk-im { background-image: url(../../skins/super.webp); }
+.see .s-epic .sk-im, .see.s-epic .sk-im { background-image: url(../../skins/epic.webp); }
+.see .s-mythic .sk-im, .see.s-mythic .sk-im { background-image: url(../../skins/mythic.webp); }
+.see .s-legendary .sk-im, .see.s-legendary .sk-im { background-image: url(../../skins/legendary.webp); }
+.see .s-hyper .sk-im, .see.s-hyper .sk-im { background-image: url(../../skins/hyper.webp); }
+
+/* par brawler */
+.sk-br { border-top: 1px solid var(--line); } .sk-br:first-child { border-top: 0; } .sk-br .sk-g { padding: 4px 0 18px; }
+.sk-h { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) 12px; gap: 14px; align-items: center; min-height: 64px; padding: 9px 4px 9px 0; border: 0; background: none; color: inherit; font: 400 14px/1.3 var(--font-ui); text-align: left; cursor: pointer; } .sk-h img, .sk-h .ph, .sk-o { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--surface2); } .sk-o { display: grid; place-items: center; font-weight: 700; color: var(--muted); }
+.sk-h .m { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; align-items: baseline; } .sk-h b { font-weight: 600; font-size: 15px; } .sk-h small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; } .sk-h i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--surface2); overflow: hidden; } .sk-h u { display: block; height: 100%; border-radius: 3px; background: var(--fg); opacity: .75; }
+.sk-h::after { content: ""; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .open > .sk-h::after { transform: rotate(-135deg); }
+
+/* exclusifs manquants, fiche */
+.sk-l { margin: 0 0 14px; } .sk-l dt { display: flex; justify-content: space-between; font: 600 14px/1.3 var(--font-ui); } .sk-l dt span { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; } .sk-l dd { margin: 4px 0 16px; font: 400 14px/1.5 var(--font-ui); color: var(--muted); }
+.sk-big { position: relative; width: min(220px, 62vw); margin: 4px auto 16px; } .sk-big .sk-im { border-radius: 24px; } .sk-big.no .sk-im { filter: grayscale(.85) brightness(.75); } .sk-big.chg::before { width: 48px; height: 48px; font-size: 24px; }
+.sk-d { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 0 0 12px; } .sk-d > * { margin: 0; padding: 12px 0; border-top: 1px solid var(--line); font: 400 14.5px/1.35 var(--font-ui); } .sk-d > :nth-child(-n+2) { border-top: 0; } .sk-d dt { padding-right: 16px; color: var(--muted); } .sk-d dd { text-align: right; font-weight: 600; }
+:is(.sk-b, .sk-h, .sk-price input, #skEd):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* cinq filtres : ils tiennent sur une ligne dès 360 px, sur deux en dessous */
+html body #skF button { padding-inline: 4px; font-size: 13px; letter-spacing: -.01em; white-space: nowrap; min-height: 44px; } @media (max-width: 389px) { html body #skF button { padding-inline: 2px; font-size: 12.5px; letter-spacing: -.02em; } }
+@media (max-width: 359px) { html body #skF { flex-wrap: wrap; border-radius: 24px; } html body #skF button { flex: 1 0 30%; font-size: 13px; } }

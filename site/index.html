@@ -38,6 +38,7 @@
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/v2.css">
 <link rel="stylesheet" href="assets/css/bilan.css">
+<link rel="stylesheet" href="assets/css/skins.css">
 </head>
 <body class="loading">
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
@@ -321,11 +322,13 @@
   </section>
 
   <section class="card" id="skCard" data-tab="skins" data-o="1">
-    <h2>Skins de C.A</h2>
+    <div class="ghead"><h2>Skins de C.A</h2><button class="lnk" id="skEd" type="button" hidden>Modifier</button></div>
+    <div class="sk-p" id="skP" hidden></div>
     <div id="skTop"></div>
-    <div class="srch"><input id="skQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher un skin ou un brawler…" aria-label="Rechercher un skin ou un brawler" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="srch duo"><input id="skQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Skin ou brawler…" aria-label="Rechercher un skin ou un brawler" autocomplete="off" autocorrect="off" spellcheck="false"><select id="skV" aria-label="Classer les skins"><option value="r">Par rareté</option><option value="b">Par brawler</option></select></div>
     <div class="flt wide" id="skF"></div>
     <div class="v2-body" id="skB"></div>
+    <div class="sk-bar" id="skBar" hidden></div>
     <p class="note" id="skN"></p>
     <p class="note">Contenu non affilié à Supercell, ni approuvé, sponsorisé ou validé par Supercell, qui n'en est pas responsable. Images du jeu © Supercell. <a href="https://supercell.com/fan-content-policy" target="_blank" rel="noopener">Politique de contenu des fans</a>.</p>
   </section>
@@ -417,6 +420,7 @@
 </div>
 <script src="assets/js/fx.js"></script>
 <script src="assets/js/stats.js"></script>
+<script src="assets/js/skins.js"></script>
 <script src="assets/js/v2.js"></script>
 <script src="assets/js/bilan.js"></script>
 <script src="assets/js/app.js"></script>
