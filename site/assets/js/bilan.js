@@ -143,7 +143,7 @@
     function draw() {
       const host = $('bilanCard'), d = api.data(); if (!host || !d) return; const a = api.archive(), p = api.player(), s = p.tag + p.name + a.ver + a.state + d.updatedAt + off; if (s === sig) return; sig = s;
       const l = all(), pe = periods(l, now())[0], wait = a.state === 'loading' || a.state === 'idle', r = compute({ all: l, points: [], tag: p.tag, now: now(), period: pe });
-      host.hidden = off === pe.id || (!wait && !r.ok); if (host.hidden) { host.replaceChildren(); return; }
+      host.hidden = off === pe.id || (!wait && (!r.ok || !a.list.length)); if (host.hidden) { host.replaceChildren(); return; }
       const t = el('span', 'bil-bt'); t.append(el('b', null, 'Bilan · ' + pe.label), el('small', null, 'Les meilleurs chiffres de ' + short(p.name))); const o = btn('bil-open', null, () => open(pe.k)); o.append(waves('bil-w'), t);
       host.replaceChildren(o, btn('bil-off', '✕', () => { off = pe.id; try { localStorage.setItem(KEY, off); } catch (_) {} host.hidden = true; host.replaceChildren(); const m = $('menuBtn'); if (m) m.focus({ preventScroll: true }); }, 'Masquer le bilan ' + pe.label));
     }
@@ -160,13 +160,15 @@
       const inert = [...document.body.children].filter((n) => n !== box && !n.inert && !/^(SCRIPT|STYLE)$/.test(n.tagName)); inert.forEach((n) => { n.inert = true; }); root.classList.add('md-lock');
       let i = 0, res = null, list = [], url = null, sharing = false, l = [], ps = [];
       const free = () => { if (url) URL.revokeObjectURL(url); url = null; };
-      const close = () => { if (live !== box) return; live = null; free(); document.removeEventListener('keydown', key, true); inert.forEach((n) => { n.inert = false; }); root.classList.remove('md-lock'); box.classList.add('out'); setTimeout(() => box.remove(), M.calm() ? 0 : 180); if (back && back.isConnected) back.focus({ preventScroll: true }); };
+      const close = () => { if (live !== box) return; live = null; free(); removeEventListener('popstate', pop); if (!popped && history.state && history.state.bilan) history.back(); document.removeEventListener('keydown', key, true); inert.forEach((n) => { n.inert = false; }); root.classList.remove('md-lock'); box.classList.add('out'); setTimeout(() => box.remove(), M.calm() ? 0 : 180); if (back && back.isConnected) back.focus({ preventScroll: true }); };
       const key = (e) => {
         if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight' && !sharing) go(i + 1); else if (e.key === 'ArrowLeft') sharing ? paint() : go(i - 1);
         else if (e.key === 'Tab') { const f = [...box.querySelectorAll('button, a[href]')].filter((n) => !n.disabled && n.offsetParent), a = f.indexOf(document.activeElement); if (e.shiftKey ? a > 0 : a >= 0 && a < f.length - 1) return; f[e.shiftKey ? f.length - 1 : 0].focus(); } else return;
         e.preventDefault(); e.stopPropagation();
       };
       document.addEventListener('keydown', key, true);
+      // Le bouton retour ferme le bilan, sans changer la page derrière.
+      const pop = () => { popped = true; close(); }; let popped = false; try { history.pushState({ bilan: 1 }, '', location.href); } catch (_) { popped = true; } addEventListener('popstate', pop);
       // Glisser : gauche et droite changent de carte, vers le bas ferme. Les gestes ne sortent pas de la story (sinon le menu glissant s'ouvre).
       let x0 = null, y0 = 0; ['touchstart', 'touchmove', 'touchend'].forEach((t) => box.addEventListener(t, (e) => { e.stopPropagation(); const q = e.changedTouches[0];
         if (t === 'touchstart') { x0 = e.touches.length === 1 ? q.clientX : null; y0 = q.clientY; } else if (t === 'touchend' && x0 != null) { const dx = q.clientX - x0, dy = q.clientY - y0; x0 = null; if (Math.abs(dy) > 110 && dy > 0 && Math.abs(dx) < dy / 2) close(); else if (!sharing && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(i + (dx < 0 ? 1 : -1)); } }, { passive: true }));
@@ -200,7 +202,8 @@
         foot.append(save); foot.firstChild.focus({ preventScroll: true });
       }
 
-      box.focus({ preventScroll: true }); if (!api.archive().list.length) { ret.hidden = prev.hidden = next.hidden = true; nm.textContent = short(me.name); say('Préparation du bilan…'); try { await api.reloadArchive(); } catch (_) {} if (live !== box) return; }
+      box.focus({ preventScroll: true }); if (!api.archive().list.length) { ret.hidden = prev.hidden = next.hidden = true; nm.textContent = short(me.name); say('Préparation du bilan…'); try { await api.reloadArchive(); } catch (_) {} if (live !== box) return;
+        if (!api.archive().list.length) { say('L\'archive des combats est indisponible. Réessaie plus tard.'); return; } }   // sans l'archive, 25 combats passeraient pour toute la période
       l = all(); ps = periods(l, now()); if (!ps.some((p) => p.k === k)) k = ps[0].k; load();
     }
     const nav = $('bilanBtn'); if (nav) nav.addEventListener('click', () => setTimeout(open, 0));   // après la fermeture du menu

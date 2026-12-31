@@ -1,5 +1,5 @@
 /* structure.css — sous-pages de Combats et d'Équipe, et les cartes fusionnées. Chargé juste après v2.css. */
-.off, .btn[hidden], .pane .card[hidden] { display: none !important; }
+.pane > .off, .btn[hidden], .pane .card[hidden] { display: none !important; }
 
 /* ---------- barre des sous-pages : reste collée sous l'en-tête ---------- */
 html body .subnav { position: sticky; top: calc(90px + env(safe-area-inset-top)); z-index: 40; display: flex; gap: 2px; box-sizing: border-box; padding: 4px; margin: 0 0 4px; border-radius: 9999px; background: var(--surface); box-shadow: 0 0 0 6px var(--bg); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -61,3 +61,6 @@ html body .chips { align-items: center; gap: 8px; padding: 0 !important; margin:
 html body .chips .chip { transform: none !important; margin: 0; height: 44px; min-height: 44px; box-sizing: border-box; padding: 0 16px 0 10px; border: 0 !important; background: var(--surface) !important; overflow: hidden; }
 html body .chips .chip[aria-pressed="true"] { background: var(--accent) !important; color: var(--on-accent) !important; }
 html body .chips .chip .sdot { flex: none; } html body .chips.fade { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+html body .pane[data-pane="overview"] .grid .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) { .spec-cap, .spec-hz { font-size: 10px; letter-spacing: 0; text-transform: none; } }
+@media (max-width: 340px) { html body .pane[data-pane="overview"] .grid { grid-template-columns: 1fr; } html body .pane[data-pane="overview"] .grid > .card { grid-column: auto; } .spec-cap { bottom: 4px; } .spec-hz { bottom: 19px; right: auto; left: 12px; } }

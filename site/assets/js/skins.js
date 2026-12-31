@@ -75,7 +75,7 @@
     }
     const toggle = (n) => apply(mark(D, changes, n, own.get(n) ? 0 : 1, today()));
     const back = () => { if (undo.length) apply(undo.pop(), false); else if (changes.length) apply(changes.slice(0, -1), false); };
-    const setEdit = (on) => { S.edit = on; touched.clear(); redraw(); };
+    const setEdit = (on) => { const had = $('skBar').contains(document.activeElement); S.edit = on; touched.clear(); redraw(); if (had && !on) $('skEd').focus({ preventScroll: true }); };
     function setWish(n) { if (wish.has(n)) wish.delete(n); else wish.add(n); if (!put('zth-skins-wish', [...wish])) M.toast('Impossible d\'enregistrer tes envies sur cet appareil.', 'bad'); if (S.f === 'w') redraw(); else { const f = [...$('skB').querySelectorAll('figure')].find((x) => x.dataset.n === n); if (f) f.paint(); } }
     function clearAll() {
       const b = el('p', null, 'La page reviendra au relevé du ' + day(D.asOf) + '. Tes envies restent.'); let close;
@@ -117,7 +117,7 @@
       P.hidden = !(S.edit || n || news); const act = el('div', 'sk-act'), cp = btn('btn', 'Copier mes changements', copy), ca = btn('btn', 'Tout annuler', clearAll); cp.disabled = ca.disabled = !n; act.append(cp, ca);
       const say = S.edit ? 'Touche un skin pour dire si tu l\'as ou non. Tes changements restent seulement sur cet appareil : les autres ne les voient pas. Pour mettre à jour le site, copie-les et envoie-les à Claude.' : n ? plural(n, 'changement') + ' sur cet appareil seulement. Le site des autres montre encore le relevé du ' + day(D.asOf) + '.' : '';
       P.replaceChildren(...[news, say].filter(Boolean).map((t) => el('p', null, t)), ...(S.edit || n ? [act] : []));
-      bar.hidden = !S.edit; if (S.edit) { const c = el('span', null, plural(n, 'changement')), un = btn('btn', 'Annuler', back, 'Annuler le dernier changement'), focus = bar.contains(document.activeElement); c.setAttribute('role', 'status'); if (!saved) c.append(el('small', null, 'Non enregistré : cet appareil refuse')); un.disabled = !undo.length && !n; bar.replaceChildren(c, un, btn('btn pri', 'Terminer', () => setEdit(false))); if (focus && !un.disabled) un.focus({ preventScroll: true }); }
+      bar.hidden = !S.edit; if (S.edit) { const c = el('span', null, plural(n, 'changement')), un = btn('btn', 'Annuler', back, 'Annuler le dernier changement'), focus = bar.contains(document.activeElement); c.setAttribute('role', 'status'); if (!saved) c.append(el('small', null, 'Non enregistré : cet appareil refuse')); un.disabled = !undo.length && !n; bar.replaceChildren(c, un, btn('btn pri', 'Terminer', () => setEdit(false))); if (focus) (un.disabled ? bar.lastChild : un).focus({ preventScroll: true }); }
       $('skN').textContent = 'Compte principal, relevé dans le Catalogue du jeu le ' + day(D.asOf) + (n ? ', plus ' + plural(n, 'changement') + ' sur cet appareil' : '') + '. Ces données ne se mettent pas à jour toutes seules : l\'API ne donne pas les skins.';
     }
 

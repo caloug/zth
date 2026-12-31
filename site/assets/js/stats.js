@@ -140,7 +140,7 @@
   }
   function streak(list) {
     let best = null, n = 0, from = null;
-    for (const b of [...list].filter((x) => x.r === 'win' || x.r === 'loss').sort((a, c) => ms(a.t) - ms(c.t))) { if (b.r === 'win') { if (!n) from = b.t; n++; if (!best || n > best.n) best = { n, from, to: b.t }; } else n = 0; }
+    for (const b of [...list].filter((x) => x.r === 'win' || x.r === 'loss' || x.r === 'draw').sort((a, c) => ms(a.t) - ms(c.t))) { if (b.r === 'win') { if (!n) from = b.t; n++; if (!best || n > best.n) best = { n, from, to: b.t }; } else n = 0; }
     return best;
   }
 

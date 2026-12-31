@@ -428,7 +428,7 @@
       const l = [...((player().recent && player().recent.list) || [])].reverse().slice(0, 3), d = document.getElementById('batHome'), c = document.getElementById('homeBat');   // les 3 derniers combats, quels que soient les filtres de la section Combats
       if (d) d.replaceChildren(...l.map(battleRowEl)); if (c) c.hidden = !l.length;
     };
-    document.addEventListener('click', (e) => { if (e.target.id === 'homeAll') setTab('combats/list', true); if (e.target.id === 'wkAll') { setTab('equipe/semaine', true); scrollTo({ top: 0, behavior: 'instant' }); } });
+    document.addEventListener('click', (e) => { if (e.target.id === 'homeAll') setTab('combats/list', true); if (e.target.id === 'wkAll') { setTab('equipe/semaine', true, false, true); } });
     document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#brandHome')) { showHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
     const fadeChips = () => { const c = document.getElementById('chips'); if (c) c.classList.toggle('fade', c.scrollWidth > c.clientWidth + 1); };
     window.addEventListener('resize', fadeChips);
@@ -554,7 +554,7 @@
       const nb = Math.min(10, Math.max(1, Math.floor(mx / step) + 1)); const items = Array.from({ length: nb }, (_, i) => ({ value: 0, i }));
       bt.forEach((v) => items[Math.min(nb - 1, Math.floor(v / step))].value++);
       const lab = (v) => v >= 1000 ? (v / 1000).toLocaleString('fr-CH', { maximumFractionDigits: 2 }) + 'k' : String(v);
-      items.forEach((it) => { const a = it.i * step, b = a + step - 1; const last = it.i === nb - 1 && mx > b; it.label = last ? lab(a) + '+' : lab(a); it.tip = last ? F(a) + ' trophées et plus' : F(a) + ' – ' + F(b) + ' trophées'; it.color = PHEX(pi); });
+      items.forEach((it) => { const a = it.i * step, b = a + step - 1; const last = it.i === nb - 1 && mx > b; it.label = last ? lab(a) + '+' : lab(a); it.tip = last ? F(a) + ' trophées et plus' : F(a) + ' – ' + F(b) + ' trophées'; it.color = PCOL(pi); });
       barChart($('gDist'), items, { label: 'Répartition des trophées des brawlers' });
     }
     // E. power levels (selected player)
@@ -1027,7 +1027,7 @@
     btn.textContent = old; cardBtn.disabled = false;
   }
   $('card').onclick = shareCard;
-  $('skinsBtn').onclick = () => { setTab('skins', true); scrollTo({ top: 0, behavior: 'instant' }); };
+  $('skinsBtn').onclick = () => { setTab('skins', true, false, true); };
   $('reload').onclick = async () => {
     const r = $('reload'); if (r.disabled) return; r.disabled = true; r.classList.add('spinning'); r.setAttribute('aria-busy', 'true');
     let ok = false; try { ok = await load(); } finally { r.classList.remove('spinning'); r.disabled = false; r.removeAttribute('aria-busy'); }
@@ -1428,7 +1428,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   if (V2 && window.ZJouer) V2 = ZJouer.mount(V2, { $, el, IMG, img, mode, name: repBrawler, data: () => data, player: () => player(), archive: () => ({ list: repArch || [], ver: repS.ver, state: repS.state }) });
   M.init();
   let curTab = 'overview';
-  const scrolls = {}; let leaveT;
+  const scrolls = {}; let leaveT, leaving = false; try { history.scrollRestoration = 'manual'; } catch (_) {}   // on replace la page nous-mêmes, sinon « suivant » enregistre une mauvaise position
   // ---------- sous-pages de Combats et d'Équipe ----------
   // L'adresse est « #combats » pour la première page, « #combats/maps » pour les autres : les anciens liens marchent toujours.
   const PAGES = { combats: ['list', 'maps', 'forme', 'conseils'], equipe: ['semaine', 'rangs', 'duels', 'records'] }, curPg = {};
@@ -1443,11 +1443,13 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   document.querySelectorAll('.subnav button').forEach((b) => { b.onclick = () => setTab(b.closest('.subnav').dataset.tab + '/' + b.dataset.pg, true); });
   const parsePlace = (h) => { const [t, g] = String(h || '').replace('#', '').split('/'); return TAB_LIST.includes(t) ? [t, PAGES[t] ? (PAGES[t].includes(g) ? g : PAGES[t][0]) : ''] : null; };   // sans précision, un lien ouvre la première page
   // t peut contenir la sous-page (« combats/maps ») ; sans elle, on retrouve la dernière ouverte pendant la visite.
-  function setTab(t, fromUser, nav) {
+  // nav : retour ou avant du navigateur ; top : arriver en haut de la page, pas là où on l'avait laissée
+  function setTab(t, fromUser, nav, top) {
     let pg; [t, pg] = String(t).split('/'); if (!TAB_LIST.includes(t)) t = 'overview';
+    if (leaving && fromUser && !nav && t === curTab && (!pg || t + '/' + pg === placeOf(t))) return;   // double toucher : ce changement est déjà en cours
     const prev = curTab, from = placeOf(curTab);
     if (fromUser) scrolls[from] = scrollY;
-    if (pg) setPage(t, pg); const moved = placeOf(t) !== from, inside = moved && t === prev;
+    if (pg) setPage(t, pg); if (top) scrolls[placeOf(t)] = 0; const moved = placeOf(t) !== from, inside = moved && t === prev;
     curTab = t; document.body.dataset.tab = t; M.onTab(t, fromUser);
     // dock : la position de la pastille vient uniquement de l'index
     const dock = $('tabs'), dp = $('dockPill'), slot = DOCK_TABS.indexOf(t); dock.style.setProperty('--i', slot < 0 ? DOCK_TABS.length : slot);
@@ -1456,18 +1458,18 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
     document.querySelectorAll('.dock-btn[data-go]').forEach((b) => { const on = b.dataset.go === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     if (dp && t !== prev && !M.calm()) { dp.classList.remove('go'); void dp.offsetWidth; dp.classList.add('go'); }
     const apply = () => {
-      document.querySelectorAll('.pane').forEach((pn) => { pn.classList.remove('leaving'); pn.classList.toggle('on', pn.dataset.pane === t); });
+      leaving = false; document.querySelectorAll('.pane').forEach((pn) => { pn.classList.remove('leaving'); pn.classList.toggle('on', pn.dataset.pane === t); });
       try { localStorage.setItem('cf-tab', t); } catch (_) {}
       try { if (fromUser && !nav && moved) history.pushState(null, '', hashOf(t)); else history.replaceState(null, '', hashOf(t)); } catch (_) {}
       if (data) { try { drawGraphs(); } catch (_) {} }        // dimensionne les graphiques de la page devenue visible
       // autre sous-page : on garde le haut de l'écran et on repart du début de la page ; retour du navigateur : là où on en était
-      if (inside && !nav) { const n = document.querySelector('.pane.on .subnav'), top = parseFloat(getComputedStyle(n).top) || 0; n.style.position = 'static'; const y = n.getBoundingClientRect().top + scrollY - top; n.style.position = ''; scrollTo({ top: Math.min(scrollY, Math.max(0, y)), behavior: 'instant' }); }
+      if (inside && !nav && !top) { const n = document.querySelector('.pane.on .subnav'), top = parseFloat(getComputedStyle(n).top) || 0; n.style.position = 'static'; const y = n.getBoundingClientRect().top + scrollY - top; n.style.position = ''; scrollTo({ top: Math.min(scrollY, Math.max(0, y)), behavior: 'instant' }); }
       else if (fromUser) scrollTo({ top: scrolls[placeOf(t)] || 0, behavior: 'instant' });
     };
     // sortie rapide (opacité) puis entrée ; clics rapprochés : le dernier gagne
-    clearTimeout(leaveT);
+    clearTimeout(leaveT); leaving = false;
     const old = document.querySelector('.pane.on');
-    if (fromUser && t !== prev && old && !M.calm()) { old.classList.add('leaving'); leaveT = setTimeout(apply, 110); } else apply();
+    if (fromUser && t !== prev && old && !M.calm()) { old.classList.add('leaving'); leaving = true; leaveT = setTimeout(apply, 110); } else apply();
   }
   document.querySelectorAll('.dock-btn[data-go]').forEach((b) => { b.onclick = () => setTab(b.dataset.go, true); });
 
@@ -1481,7 +1483,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
         const b = el('button', 'dr-player'); b.type = 'button'; if (x.tag === sel) b.setAttribute('aria-current', 'true');
         const photo = SQUAD_PHOTO[x.tag]; if (photo || x.icon) b.append(img(photo || IMG.icon(x.icon), null, ''));
         b.append(el('span', null, x.name), el('small', null, F(x.trophies) + ' 🏆'));
-        b.onclick = () => { close(); enterApp(); setSel(x.tag); setTab('overview', true); scrollTo({ top: 0, behavior: 'instant' }); };
+        b.onclick = () => { close(); enterApp(); setSel(x.tag); setTab('overview', true, false, true); };
         list.append(b);
       });
     };

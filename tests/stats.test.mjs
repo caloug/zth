@@ -66,8 +66,8 @@ test('history: missing values stay missing, a skipped day is not a one-day recor
   assert.equal(Z.change(h, 'A', 'tr', Date.parse('2026-12-23T00:00:00Z')), null); assert.equal(Z.change(null, 'A', 'tr'), null);
   assert.deepEqual(Z.bestDay(h, 'A', (d) => d.toISOString().slice(0, 10)), { d: 50, day: '2026-12-21' }); assert.equal(Z.highest(Z.series(h, 'A', 'tr'))[1], 900);
 });
-test('win streak ignores draws and breaks on a loss', () => {
-  const l = ['win', 'win', 'draw', 'win', 'loss', 'win'].map((r, i) => B({ r, t: T((10 - i) * H) })); assert.equal(Z.streak(l).n, 3); assert.equal(Z.streak([]), null);
+test('win streak breaks on a draw and on a loss', () => {
+  const l = ['win', 'win', 'draw', 'win', 'loss', 'win'].map((r, i) => B({ r, t: T((10 - i) * H) })); assert.equal(Z.streak(l).n, 2); assert.equal(Z.streak([]), null);
 });
 test('freshness: 10 and 20 minutes, offline wins, a bad date is never « fresh »', () => {
   const f = (m, off) => Z.freshness(new Date(NOW - m * 6e4).toISOString(), NOW, off).k;
