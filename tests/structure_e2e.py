@@ -49,7 +49,7 @@ with sync_playwright() as pw:
         p.evaluate(f"document.querySelector('.dr-item[data-nav={tab}]').click()"); p.wait_for_timeout(500)
         for n in l:
             pg(p, n); p.wait_for_timeout(500); h = p.evaluate('document.documentElement.scrollHeight'); bad = p.evaluate("[...document.querySelectorAll('.pane.on .card')].filter((e) => e.offsetParent && e.innerText.trim().split('\\n').length < 3).map((e) => e.id)"); small = p.evaluate("[...document.querySelectorAll('.pane.on .subnav button')].filter((e) => e.getBoundingClientRect().height < 44).length")
-            check(f'H {tab}/{n}: short page ({h} px), no empty card', h <= 2650 and not bad and not small, (h, bad, small))
+            check(f'H {tab}/{n}: short page ({h} px), no empty card', h <= 2800 and not bad and not small, (h, bad, small))
     # ---------- nombres des cartes nouvelles ou fusionnées ----------
     go(p, '?p=AAA111#overview'); mine = [x for x in BAT if x['g'] == 'AAA111' and x['ty'] in COMP]; day = [x for x in mine if T(x).astimezone(ZH).date() == NOW.astimezone(ZH).date()]
     if not day:

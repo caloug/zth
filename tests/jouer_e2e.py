@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         p.on('pageerror', lambda e: p.errs.append(str(e))); p.on('console', lambda m: m.type in ('error', 'warning') and not re.search('ERR_|Failed to load|Service Worker|GL Driver', m.text) and p.errs.append(m.text)); p.goto(URL + f'?p={tag}#{tab}'); p.wait_for_timeout(wait); return c, p
     idea = lambda p: p.evaluate("[document.querySelector('#jnB .jn-b .m b').textContent, document.querySelector('#jnB .jn-b .m span').textContent.slice(4), document.querySelector('#jnB .jn-w').textContent]")
     put(); c, p = page(); seen = []
-    check('J1 one answer, first in the tab', p.locator('#jnB .jn-b').count() == 1 and p.evaluate("[...document.querySelector('.pane.on').children].filter((e) => !e.hidden)[0].id") == 'jnCard')
+    check('J1 one answer, first in the tab', p.locator('#jnB .jn-b').count() == 1 and p.evaluate("[...document.querySelector('.pane.on').children].filter((e) => !e.hidden && e.id !== 'bilanCard')[0].id") == 'jnCard')
     check('J2 the mate is named with matches seen together', re.search(r'Avec ZTH\|\w+ : \d+ victoires? sur \d+ ensemble', p.inner_text('#jnB')), p.inner_text('#jnB'))
     t = p.inner_text('#jnTime'); p.wait_for_timeout(1300); check('J3 countdown runs', re.match(r'Map en ligne encore \d', t) and t != p.inner_text('#jnTime'), t)
     p.click('#jnWho [data-k=solo]'); check('J4 solo: no mate, first idea', 'Avec ' not in p.inner_text('#jnB') and p.inner_text('#jnPos').startswith('Idée 1'))
@@ -46,11 +46,12 @@ with sync_playwright() as pw:
     p.reload(); p.wait_for_timeout(2300); check('J7 the choice is remembered', p.get_attribute('#jnWho [data-k=solo]', 'aria-pressed') == 'true')
     p.click('#jnB .jn-b'); p.wait_for_timeout(400); check('J8 the brawler opens its sheet', p.locator('.modal').count() == 1); p.keyboard.press('Escape'); p.wait_for_timeout(500)
     p.evaluate("document.querySelector('.dock-btn[data-go=combats]').click()"); p.wait_for_timeout(900)
+    p.click('.subnav [data-pg=conseils]'); p.wait_for_timeout(600)
     if p.is_visible('#brMore'): p.click('#brMore'); p.wait_for_timeout(300)
     br = dict(p.evaluate("[...document.querySelectorAll('#brB .br')].map((e) => [e.querySelector('.br-h .m b').textContent, e.querySelector('.br-c:not(.no) > small').textContent])")); first = {}
     for name, mp, _ in seen: first.setdefault(mp, name)
     check('J9 same brawler as the briefing on every map', all(br.get(m) == n for m, n in first.items()), (br, first))
-    check('J10 « Pause ? » sits right after the sessions, no error', p.evaluate("document.querySelector('#seCard').nextElementSibling.id") == 'paCard' and re.search(r'\d+ %.*\d+ %|Pas assez', p.inner_text('#paB')) and not p.errs, (p.inner_text('#paB'), p.errs)); c.close()
+    check('J10 « Pause ? » is in Combats > Forme, no error', p.evaluate("document.querySelector('#paCard').dataset.pg") == 'forme' and re.search(r'\d+ %.*\d+ %|Pas assez', p.inner_text('#paB')) and not p.errs, (p.inner_text('#paB'), p.errs)); c.close()
     d = copy.deepcopy(DATA); d['rotation'] = [dict(d['rotation'][0], end=ts(now() + timedelta(seconds=6)))]; put(d); c, p = page(wait=1800); a = p.locator('#jnMore, #jnB .jn-b').count(); p.wait_for_timeout(6500)
     check('J11 a map that ends leaves the card by itself', a and 'terminée' in p.inner_text('#jnB') and 'Ton meilleur mode' in p.inner_text('#jnB') and not p.is_visible('#jnTime') and not p.is_visible('#jnFoot'), p.inner_text('#jnB')); c.close()
     d['rotation'] = []; put(d); c, p = page(); check('J12 no rotation: said, with the best mode', 'ne sont pas disponibles' in p.inner_text('#jnB') and 'Ton meilleur mode' in p.inner_text('#jnB') and not p.errs, (p.inner_text('#jnB'), p.errs)); c.close()

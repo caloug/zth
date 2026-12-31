@@ -55,3 +55,9 @@ html body .cal-cell { aspect-ratio: auto; height: 42px; min-height: 0; } html bo
   .pane.on > #trCard { grid-row: span 2; } .pane.on[data-pane="equipe"] > #cmpCard { grid-column: auto; border-top: 0; padding-top: 10px; } .pane.on[data-pane="combats"] > #cnCard { border-top: 0; padding-top: 10px; } html body .pane.on[data-pg="forme"]:not([data-sub="ranked"]) > #gDayCard { border-top: 0; padding-top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .subnav button { transition: none; } }
+
+/* ---------- choix du joueur : trois pastilles alignées, estompées seulement là où la liste continue ---------- */
+html body .chips { align-items: center; gap: 8px; padding: 0 !important; margin: 14px 0 12px; height: auto; min-height: 44px; }
+html body .chips .chip { transform: none !important; margin: 0; height: 44px; min-height: 44px; box-sizing: border-box; padding: 0 16px 0 10px; border: 0 !important; background: var(--surface) !important; overflow: hidden; }
+html body .chips .chip[aria-pressed="true"] { background: var(--accent) !important; color: var(--on-accent) !important; }
+html body .chips .chip .sdot { flex: none; } html body .chips.fade { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
