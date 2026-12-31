@@ -4,7 +4,7 @@
 window.ZV2 = (api) => {
   const { $, el, F, IMG, img, mode, modeId, M, DT, DD, zDay, name: nice } = api, Z = window.ZStats;
   const S = { kind: 'all', days: 30, q: '', map: null, mode: null, brawler: null, sort: 'new', shown: 10, mxKind: 'trophy', mxSort: 'n', mxQ: '', mxAll: false, mxOpen: new Set(),
-    seN: 4, seOpen: new Set(), trD: 7, tmD: 30, tmT: 'p', reT: 't', vsD: 30, bgQ: '', bgF: 'all', bgS: 'tr', bgAll: false, rkD: 30, brAll: false, dfMap: null, dfSel: {}, cnWho: 'me', cnSide: 'e', cnSort: 'n', cnAll: false,
+    seN: 3, seOpen: new Set(), trD: 7, tmD: 30, tmT: 'p', reT: 't', vsD: 30, bgQ: '', bgF: 'all', bgS: 'tr', bgAll: false, rkD: 30, rkO: false, brAll: false, dfMap: null, dfSel: {}, cnWho: 'me', cnSide: 'e', cnSort: 'n', cnAll: false,
     skF: 'all', skR: null, skQ: '', skAll: new Set(), skGem: false };
   const plural = (n, a, b) => F(n) + ' ' + (n > 1 ? b || a + 's' : a);
   const btn = (cls, txt, fn, label) => { const b = el('button', cls, txt); b.type = 'button'; if (fn) b.onclick = fn; if (label) b.setAttribute('aria-label', label); return b; };
@@ -56,8 +56,8 @@ window.ZV2 = (api) => {
   // ---------- aller à l'explorateur avec des filtres déjà posés ----------
   function goBattles(f) {
     Object.assign(S, { q: '', map: null, mode: null, brawler: null, shown: 10, sort: 'new', days: 60 }, f); $('exQ').value = S.q;
-    api.setSub(f.kind || 'all'); api.setTab('combats', true);
-    setTimeout(() => { draw(true); const c = $('exCard'); scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + scrollY - 96), behavior: M.calm() ? 'instant' : 'smooth' }); }, M.calm() ? 0 : 160);
+    api.setSub(f.kind || 'all'); api.setTab('combats/list', true);
+    setTimeout(() => { draw(true); const c = $('exCard'); scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + scrollY - 150), behavior: M.calm() ? 'instant' : 'smooth' }); }, M.calm() ? 0 : 160);
   }
 
   // ---------- 1. explorateur de combats ----------
@@ -108,7 +108,7 @@ window.ZV2 = (api) => {
     let l = Z.matrix(Z.select(all(), { tag: p.tag, kind }, Date.now())); const total = l.length, q = Z.norm(S.mxQ), worst = l.filter((m) => m.d >= 5).sort((a, b) => Z.byRate(b, a))[0];
     if (q) l = l.filter((m) => Z.norm(m.map + ' ' + mode(m.mode || 'unknown')).includes(q));
     if (S.mxSort !== 'n') l = l.filter((m) => m.d >= 3).sort((a, b) => S.mxSort === 'best' ? Z.byRate(a, b) : Z.byRate(b, a));
-    const vis = l.slice(0, S.mxAll ? 60 : 6); box.replaceChildren(...vis.map((m) => mapCard(m, kind)));
+    const vis = l.slice(0, S.mxAll ? 60 : 5); box.replaceChildren(...vis.map((m) => mapCard(m, kind)));
     if (!vis.length) box.replaceChildren(empty(!total ? 'Pas encore de combats enregistrés dans ce type de partie.' : q ? 'Aucune map ne correspond à ta recherche.' : 'Il faut au moins 3 combats sur une map pour la classer.'));
     more.hidden = l.length <= vis.length; more.textContent = 'Afficher les ' + l.length + ' maps'; more.onclick = () => { S.mxAll = true; draw('mxCard'); };
     $('mxN').textContent = (worst && worst.wr < 45 ? 'Map la plus difficile : ' + worst.map + ' (' + worst.wr + ' % sur ' + worst.d + ' combats). ' : '') + 'Combats des 60 derniers jours. Un brawler est proposé à partir de 3 combats ; sous 10, c\'est une tendance provisoire. Au Survivant, une victoire = finir dans la première moitié.';
@@ -138,6 +138,15 @@ window.ZV2 = (api) => {
       const d = el('div', 'mx-d'), fill = () => { if (!d.firstChild) d.append(...[...s.list].reverse().map((b) => { const x = api.battleRow(old(b)); const t = x.querySelector('.r small'); if (t) t.textContent = (b.tc != null && Z.isTrophy(b) ? signed(b.tc) + ' · ' : '') + clock(b.t); return x; })); };
       if (S.seOpen.has(id)) { c.classList.add('open'); fill(); } c.append(h, d); return c; }));
     more.hidden = l.length <= S.seN; more.textContent = 'Afficher plus de séances'; more.onclick = () => { S.seN += 8; draw('seCard'); };
+  }
+
+  // Accueil : la journée du joueur, ou sa dernière séance s'il n'a pas encore joué.
+  function today(p) {
+    const now = Date.now(), n = zDay(new Date(now)), l = Z.select(all(), { tag: p.tag, comp: true, days: 60 }, now), ses = Z.sessions(l)[0], c = $('tdCard'); c.hidden = !ses; if (!ses) return;
+    const day = l.filter((b) => zDay(new Date(Z.ms(b.t))) === n).sort((a, b) => Z.ms(a.t) - Z.ms(b.t)), on = day.length > 0, g = on ? day : ses.list, s = Z.summary(g), tc = g.filter((b) => Z.isTrophy(b) && Number.isFinite(b.tc)), sum = tc.reduce((a, b) => a + b.tc, 0);
+    $('tdT').textContent = on ? 'Aujourd\'hui' : 'Dernière séance'; $('tdS').textContent = on ? 'dernier combat à ' + clock(day[day.length - 1].t) : dayTxt(ses.from) + ', ' + clock(ses.from);
+    const st = el('div', 'sts'), bar = el('div', 'se-b'); st.append(stat('Combats', F(s.n)), stat('Victoires', F(s.w), plural(s.l, 'défaite') + (s.d >= 10 ? ' · ' + s.wr + ' %' : '')), stat('Trophées', tc.length ? signed(sum) : '—', tc.length ? '' : 'Que du Classé', sum > 0 ? 'var(--ok)' : sum < 0 ? 'var(--bad)' : ''));
+    bar.setAttribute('aria-hidden', 'true'); g.forEach((b) => bar.append(el('i', b.r === 'win' ? 'w' : b.r === 'loss' ? 'l' : ''))); $('tdB').replaceChildren(st, bar);
   }
 
   // ---------- 5. évolution : deux périodes de même durée comparées ----------
@@ -203,7 +212,7 @@ window.ZV2 = (api) => {
     flt($('bgF'), [['all', 'Tous'], ['max', 'Niveau 11'], ['best', 'Performants']], S.bgF, (k) => { S.bgF = k; S.bgAll = false; draw('bgCard'); }, 'Filtre');
     const by = { tr: (a, b) => b.trophies - a.trophies, pw: (a, b) => b.power - a.power, st: (a, b) => (b.maxStreak || 0) - (a.maxStreak || 0), nm: (a, b) => a.name.localeCompare(b.name), n: (a, b) => of(b).n - of(a).n, w: (a, b) => of(b).w - of(a).w, wr: (a, b) => (of(b).d >= 5) - (of(a).d >= 5) || Z.byRate(of(a), of(b)) }, key = S.bgF === 'best' && S.bgS === 'tr' ? 'wr' : S.bgS;
     let l = own.filter((b) => (!q || Z.norm(b.name).includes(q)) && (S.bgF !== 'max' || b.power === 11) && (S.bgF !== 'best' || (of(b).d >= 5 && of(b).wr >= 55))).sort((a, b) => by[key](a, b) || b.trophies - a.trophies);
-    const lock = S.bgF === 'all' ? (api.data().allBrawlers || []).filter((b) => !ids.has(b.id) && (!q || Z.norm(b.name).includes(q))) : [], LIM = innerWidth < 700 ? 18 : 32, n = l.length + lock.length, box = $('bg');
+    const lock = S.bgF === 'all' ? (api.data().allBrawlers || []).filter((b) => !ids.has(b.id) && (!q || Z.norm(b.name).includes(q))) : [], LIM = innerWidth < 700 ? 12 : 32, n = l.length + lock.length, box = $('bg');
     const card = (b, off) => { const g = of(b), c = btn('bc' + (off ? ' lock' : ''), null, () => brawlerSheet(b.name, b.id), nice(b.name) + (off ? ', pas débloqué' : ', ' + F(b.trophies) + ' trophées, niveau ' + b.power)); c.append(img(IMG.brawler(b.id), null, '')); if (!off) { c.append(el('span', 'bc-p' + (b.power === 11 ? ' max' : ''), String(b.power))); if (b.prestige) c.append(el('span', 'bc-x', '★'.repeat(Math.min(3, b.prestige)))); }
       c.append(el('span', 'bc-t', nice(b.name)), el('span', 'bc-s', off ? 'Pas débloqué' : S.bgS === 'st' && key === 'st' ? 'Série de ' + (b.maxStreak || 0) : F(b.trophies))); if (!off) { const x = el('span', 'bc-w', g.d >= 5 ? g.wr + ' %' : g.n ? plural(g.n, 'combat') : '—'); if (g.d >= 5) { x.style.color = col(g); x.append(el('small', null, ' · ' + F(g.n))); } c.append(x); } return c; };
     box.replaceChildren(...l.map((b) => [b, 0]).concat(lock.map((b) => [b, 1])).slice(0, S.bgAll ? 999 : LIM).map(([b, o]) => card(b, o))); if (!n) box.replaceChildren(empty(q ? 'Aucun brawler ne correspond à ta recherche.' : S.bgF === 'best' ? 'Aucun brawler à 55 % ou plus avec au moins 5 combats.' : 'Aucun brawler niveau 11.'));
@@ -230,9 +239,10 @@ window.ZV2 = (api) => {
     if (R.rankedRank) { const h = el('div', 'rk-now'), t = api.rankTier(R.rankedRank), x = el('div'); h.append(img(IMG.rank(R.rankedRank), null, '')); x.append(el('b', null, t.name), el('small', null, F(R.rankedElo) + ' points' + (R.highestSeasonRankedElo ? ' · record de la saison ' + F(R.highestSeasonRankedElo) : ''))); h.append(x); out.push(h); }
     else out.push(el('p', 'note', s.length ? 'Le rang actuel n\'est pas disponible. La courbe montre d\'anciens relevés.' : 'Les données Classé ne sont pas disponibles pour ce joueur.'));
     const c = el('div', 'chart'), u = Z.summary(l), st = el('div', 'sts'); if (s.length > 1) out.push(c); st.append(stat('Combats', F(u.n), S.rkD ? '' : '60 derniers jours'), stat('Victoires', F(u.w), plural(u.l, 'défaite')), stat('Taux de victoire', u.d < 5 ? '—' : u.wr + ' %', u.d < 10 ? 'Échantillon limité' : '', u.d < 5 ? '' : col(u))); out.push(st);
-    const top = (ti, a, f) => { a = a.filter((g) => g.d >= 3).sort(Z.byScore).slice(0, 3); if (!a.length) return; const x = el('div', 'v2-list'); a.forEach((g) => x.append(row({ right: g.wr + ' %', small: vd(g), color: col(g), ...f(g) }))); out.push(el('h3', 'sub', ti), x); }, days = S.rkD || 60;
+    const top = (ti, a, f) => { a = a.filter((g) => g.d >= 3).sort(Z.byScore).slice(0, 3); if (!a.length) return; const x = el('div', 'v2-list'); a.forEach((g) => x.append(row({ right: g.wr + ' %', small: vd(g), color: col(g), ...f(g) }))); best.append(el('h3', 'sub', ti), x); }, days = S.rkD || 60, best = el('details', 'v2-more'); best.append(el('summary', null, 'Meilleures maps et meilleurs brawlers'));
     top('Meilleures maps', Z.groupBy(l.filter((b) => b.mp), Z.mapKey, Z.mapInfo), (g) => ({ src: g.id ? IMG.map(g.id) : null, title: g.map, sub: mode(g.mode || 'unknown') + ' · ' + Z.confidence(g.d).label.toLowerCase(), on: () => goBattles({ map: g.k, kind: 'ranked', days }), label: 'Voir les combats classés sur ' + g.map }));
     top('Meilleurs brawlers', Z.groupBy(l, (b) => b.b, Z.brawlerInfo), (g) => ({ src: g.bi ? IMG.brawler(g.bi) : null, title: nice(g.k), sub: Z.confidence(g.d).label, on: () => goBattles({ brawler: g.k, kind: 'ranked', days }), label: 'Voir les combats classés avec ' + nice(g.k) }));
+    if (best.children.length > 1) out.push(best); best.open = S.rkO; best.ontoggle = () => { S.rkO = best.open; };
     if (!l.length) out.push(el('p', 'note', 'Pas assez de combats classés sur cette période.')); box.replaceChildren(...out);
     if (s.length > 1) api.lineChart(c, [{ name: '', color: 'var(--accent)', pts: s }], { height: 190, label: 'Points Classé de ' + p.name, fmtX: (x) => DD.format(new Date(x)), tipTitle: (x) => DT.format(new Date(x)), tipVal: (v) => F(v) + ' pts' });
   }
@@ -255,7 +265,7 @@ window.ZV2 = (api) => {
     if (wait(box, 3)) return; const mine = new Map(ps.map((p) => [p.tag, compOf(p.tag)]));
     const evs = events().map((e) => ({ e, r: ps.map((p) => ({ p, k: Z.picks(mine.get(p.tag), ownNames(p), { m: e.mode, mp: e.map }) })) })).map((x) => Object.assign(x, { n: x.r.reduce((a, r) => a + r.k.all.d, 0) })).sort((a, b) => b.n - a.n || (a.e.slot || 0) - (b.e.slot || 0));
     if (!evs.length) { box.replaceChildren(empty(d.rotation && d.rotation.length ? 'La rotation enregistrée est terminée. Les nouvelles maps arrivent à la prochaine mise à jour.' : 'Les événements actuels ne sont pas disponibles.')); return; }
-    const out = evs.slice(0, S.brAll ? 99 : 4).map(({ e, r }) => {
+    const out = evs.slice(0, S.brAll ? 99 : 3).map(({ e, r }) => {
       const c = el('div', 'br'), h = btn('br-h', null, () => goDraft(e.mode, e.map), 'Préparer un draft sur ' + e.map), ic = el('span', 'mp-i'); if (e.mapId) ic.append(img(IMG.map(e.mapId), 'mm', '')); if (e.modeId != null) ic.append(img(IMG.mode(e.modeId), 'mo', ''));
       const m = el('span', 'm'); m.append(el('b', null, e.map), el('small', null, mode(e.mode) + ' · ' + api.until(e.end))); h.append(ic, m, el('span', 'go', 'Draft')); const g = el('div', 'br-p');
       r.forEach(({ p, k }) => { const t = k.list[0]; if (!t) { const x = el('div', 'br-c no'); x.append(el('span', 'who', p.name), el('small', null, 'Pas assez de combats')); g.append(x); return; }
@@ -264,7 +274,7 @@ window.ZV2 = (api) => {
       c.append(h, g); return c; });
     const weak = evs.flatMap(({ e, r }) => r.filter((x) => x.k.all.d >= 5 && x.k.all.wr < 45).map((x) => ({ e, p: x.p, s: x.k.all }))).sort((a, b) => Z.score({ d: b.s.d, w: b.s.l }) - Z.score({ d: a.s.d, w: a.s.l })).slice(0, 3);
     if (weak.length) { const l = el('div', 'v2-list'); weak.forEach(({ e, p, s }) => l.append(row({ src: e.mapId ? IMG.map(e.mapId) : null, title: p.name + ' sur ' + e.map, sub: mode(e.mode) + ' · ' + Z.confidence(s.d).label.toLowerCase(), right: s.wr + ' %', small: vd(s), color: col(s), label: 'Voir les combats de ' + p.name + ' sur ' + e.map, on: () => { api.setSel(p.tag); setTimeout(() => goBattles({ map: Z.mapKey({ m: e.mode, mp: e.map }) }), 0); } }))); out.push(el('h3', 'sub', 'Points de vigilance'), l); }
-    box.replaceChildren(...out); more.hidden = S.brAll || evs.length <= 4; more.textContent = 'Afficher les ' + evs.length + ' maps en ligne'; more.onclick = () => { S.brAll = true; draw('brCard'); };
+    box.replaceChildren(...out); more.hidden = S.brAll || evs.length <= 3; more.textContent = 'Afficher les ' + evs.length + ' maps en ligne'; more.onclick = () => { S.brAll = true; draw('brCard'); };
   }
 
   // ---------- 13. salle de draft : un brawler par joueur, sur la map choisie ----------
@@ -296,13 +306,13 @@ window.ZV2 = (api) => {
   const metList = () => { const ps = new Set(api.data().players.map((p) => p.tag)), l = Z.select(all(), { tag: S.cnWho === 'me' ? api.player().tag : null, kind: S.kind, comp: true, days: 60 }, Date.now()).filter((b) => Z.known(b) && ps.has(b.g)); return S.cnWho === 'me' ? l : Z.unique(l); };
   function carnet(p) {
     const box = $('cnB'), more = $('cnMore'); more.hidden = true; const e = S.cnSide === 'e', who = [['me', p.name], ['zth', 'Équipe ZTH']], sorts = [['n', 'Plus croisés'], ['bad', e ? 'Les plus durs' : 'Moins bons résultats'], ['ok', e ? 'Les plus faciles' : 'Meilleurs résultats']], set1 = (k, v) => { S[k] = v; S.cnAll = false; draw('cnCard'); };
-    $('cnW').replaceChildren(...[['cnWho', 'Qui', who], ['cnSort', 'Trier', sorts]].map(([k, t, o]) => { const b = btn('fchip', o.find((x) => x[0] === S[k])[1], () => choose(t, o.map((x) => ({ k: x[0], title: x[1] })), S[k], (v) => set1(k, v)), t); b.setAttribute('aria-label', t + ' : ' + b.textContent); b.append(el('i', null, '▾')); return b; })); if (wait(box, 4)) return; const l = metList();
+    $('cnW').replaceChildren(...[['cnWho', 'Qui', who], ['cnSort', 'Trier', sorts]].map(([k, t, o]) => { const b = btn('fchip', o.find((x) => x[0] === S[k])[1], () => choose(t, o.map((x) => ({ k: x[0], title: x[1] })), S[k], (v) => set1(k, v)), t); b.setAttribute('aria-label', t + ' : ' + b.textContent); b.append(el('i', null, '▾')); return b; })); const card = $('cnCard'); card.hidden = false; if (wait(box, 4)) return; const l = metList(); if (!all().some(Z.known)) { card.hidden = true; return; }
     if (!l.length) { box.replaceChildren(empty('Aucun adversaire enregistré pour l\'instant. Les brawlers d\'en face sont gardés à partir du 26 décembre 2026.')); return; }
     let g = Z.faced(l, S.cnSide); const total = g.length, st = el('div', 'duo-st'), s = Z.summary(l); st.append(stat('Matchs analysés', F(l.length), 'depuis le ' + DD.format(new Date(Z.ms(l[l.length - 1].t)))), stat(S.cnSide === 'e' ? 'Brawlers croisés en face' : 'Brawlers alliés', F(total), s.wr == null ? '' : s.wr + ' % de victoires en moyenne'));
     const side = el('div', 'flt wide'); flt(side, [['e', 'Adversaires'], ['a', 'Alliés']], S.cnSide, (k) => { S.cnSide = k; S.cnAll = false; draw('cnCard'); }, 'Camp');
     if (S.cnSort !== 'n') { g = g.filter((x) => x.d >= 5 && (S.cnSort === 'ok' ? x.wr >= 50 : x.wr < 50)); g.sort(S.cnSort === 'ok' ? Z.byScore : (a, b) => Z.score({ d: b.d, w: b.l }) - Z.score({ d: a.d, w: a.l })); }
-    const li = el('div', 'v2-list'); g.slice(0, S.cnAll ? 200 : 8).forEach((x) => li.append(row({ src: IMG.brawler(x.k), title: bn(x.k), sub: plural(x.n, 'match', 'matchs') + (x.d < 5 ? ' · échantillon limité' : ''), right: x.d < 5 ? '—' : x.wr + ' %', small: vd(x), color: x.d < 5 ? 'var(--muted)' : col(x), label: 'Détail ' + (e ? 'contre ' : 'avec ') + bn(x.k), on: () => metSheet(x.k) })));
-    if (!g.length) li.append(empty('Rien à montrer ici : il faut au moins 5 combats ' + (e ? 'contre' : 'avec') + ' un même brawler.')); box.replaceChildren(side, st, li); more.hidden = S.cnAll || g.length <= 8; more.textContent = 'Afficher les ' + g.length + ' brawlers'; more.onclick = () => { S.cnAll = true; draw('cnCard'); };
+    const li = el('div', 'v2-list'); g.slice(0, S.cnAll ? 200 : 5).forEach((x) => li.append(row({ src: IMG.brawler(x.k), title: bn(x.k), sub: plural(x.n, 'match', 'matchs') + (x.d < 5 ? ' · échantillon limité' : ''), right: x.d < 5 ? '—' : x.wr + ' %', small: vd(x), color: x.d < 5 ? 'var(--muted)' : col(x), label: 'Détail ' + (e ? 'contre ' : 'avec ') + bn(x.k), on: () => metSheet(x.k) })));
+    if (!g.length) li.append(empty('Rien à montrer ici : il faut au moins 5 combats ' + (e ? 'contre' : 'avec') + ' un même brawler.')); box.replaceChildren(side, st, li); more.hidden = S.cnAll || g.length <= 5; more.textContent = 'Afficher les ' + g.length + ' brawlers'; more.onclick = () => { S.cnAll = true; draw('cnCard'); };
   }
   function metSheet(id) {
     const e = S.cnSide === 'e', l = metList().filter((b) => b[S.cnSide].includes(id)), s = Z.summary(l), w = el('div', 'bs'), h = el('div', 'bs-h'), t = el('div'); t.append(el('b', null, bn(id)), el('small', null, (e ? 'En face de ' : 'Avec ') + (S.cnWho === 'me' ? api.player().name : 'ZTH') + ' · ' + plural(l.length, 'match', 'matchs'))); h.append(img(IMG.brawler(id), null, ''), t); w.append(h);
@@ -341,19 +351,19 @@ window.ZV2 = (api) => {
   { let t; $('skQ').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { S.skQ = e.target.value; draw('skCard'); }, 120); }); }
 
   // ---------- dessin ----------
-  const CARDS = [['rkCard', ranked], ['brCard', briefing], ['exCard', explorer], ['seCard', sessions], ['mxCard', maps], ['cnCard', carnet], ['trCard', trends], ['tmCard', team], ['reCard', records], ['vsCard', versus], ['bgCard', brawlers], ['dfCard', draft], ['skCard', skins]];
+  const CARDS = [['tdCard', today], ['rkCard', ranked], ['brCard', briefing], ['exCard', explorer], ['seCard', sessions], ['mxCard', maps], ['cnCard', carnet], ['trCard', trends], ['tmCard', team], ['reCard', records], ['vsCard', versus], ['bgCard', brawlers], ['dfCard', draft], ['skCard', skins]];
   const last = {}; let lastTag = null, queue = 0;
   function draw(force) {
     const d = api.data(); if (!d) return; const p = api.player(), a = api.archive(); if (a.state === 'idle') { api.reloadArchive().then(() => draw(true)); }
-    if (lastTag !== p.tag) { if (lastTag) { Object.assign(S, { map: null, mode: null, brawler: null, q: '', shown: 10, mxAll: false, seN: 4, bgAll: false, cnAll: false }); S.mxOpen.clear(); S.seOpen.clear(); $('exQ').value = ''; } lastTag = p.tag; }
+    if (lastTag !== p.tag) { if (lastTag) { Object.assign(S, { map: null, mode: null, brawler: null, q: '', shown: 10, mxAll: false, seN: 3, bgAll: false, cnAll: false }); S.mxOpen.clear(); S.seOpen.clear(); $('exQ').value = ''; } lastTag = p.tag; }
     const s = [p.tag, api.archive().ver, api.archive().state, api.archive().cached, d.updatedAt, api.histKey(), innerWidth, document.body.classList.contains('light'), S.kind, api.vs().join()].join('|');
     // force = true : tout redessiner ; force = 'xxCard' : seulement cette carte (un filtre touché ne recalcule pas les autres)
     const paint = (id, fn) => { last[id] = s; try { fn(p); } catch (e) { console.warn('carte ' + id, e); last[id] = ''; const c = $(id), box = c.querySelector('.v2-body') || c; if (box !== c) box.replaceChildren(empty('Impossible de calculer ces statistiques.', 'Réessayer', () => draw(id))); } };
-    const todo = CARDS.filter(([id]) => { const c = $(id), pane = c && c.closest('.pane'); if (!pane || !pane.classList.contains('on') || (c.dataset.sub && pane.dataset.sub !== c.dataset.sub)) return false; return typeof force === 'string' ? id === force : force || last[id] !== s; });
+    const todo = CARDS.filter(([id]) => { const c = $(id), pane = c && c.closest('.pane'); if (!pane || !pane.classList.contains('on') || c.classList.contains('off') || (c.dataset.sub && pane.dataset.sub !== c.dataset.sub)) return false; return typeof force === 'string' ? id === force : force || last[id] !== s; });
     // Les deux premières cartes tout de suite, les suivantes (plus bas dans la page) juste après, une par une, pour ne jamais bloquer l'écran.
     if (typeof force === 'string') { todo.forEach(([id, fn]) => paint(id, fn)); return; }
     clearTimeout(queue); todo.slice(0, 2).forEach(([id, fn]) => paint(id, fn)); const rest = todo.slice(2);
     rest.forEach(([id]) => { last[id] = ''; }); const next = () => { const x = rest.shift(); if (!x) return; paint(...x); if (rest.length) queue = setTimeout(next, 0); }; if (rest.length) queue = setTimeout(next, 16);
   }
-  return { draw, goBattles, sheet, battleExtras, brawlerSheet, status, setKind: (k) => { S.kind = k; S.shown = 10; S.mxAll = false; S.seN = 4; } };
+  return { draw, stat, row, goBattles, sheet, battleExtras, brawlerSheet, status, setKind: (k) => { S.kind = k; S.shown = 10; S.mxAll = false; S.seN = 3; } };
 };

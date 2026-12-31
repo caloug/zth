@@ -1,0 +1,57 @@
+/* structure.css — sous-pages de Combats et d'Équipe, et les cartes fusionnées. Chargé juste après v2.css. */
+.off, .btn[hidden], .pane .card[hidden] { display: none !important; }
+
+/* ---------- barre des sous-pages : reste collée sous l'en-tête ---------- */
+html body .subnav { position: sticky; top: calc(90px + env(safe-area-inset-top)); z-index: 40; display: flex; gap: 2px; box-sizing: border-box; padding: 4px; margin: 0 0 4px; border-radius: 9999px; background: var(--surface); box-shadow: 0 0 0 6px var(--bg); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+html body:is([data-tab="combats"], [data-tab="equipe"]) .topbar::before { height: calc(100% + 8px); background: var(--bg); }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav button { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9999px; background: none; color: var(--muted); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: background .16s ease, color .16s ease; }
+.subnav button[aria-current="page"] { background: var(--accent); color: var(--on-accent, #fff); }
+.subnav button:focus-visible { outline: 2px solid var(--fg); outline-offset: -3px; }
+@media (hover: hover) { .subnav button:not([aria-current]):hover { color: var(--fg); } }
+/* le type de parties est un filtre, pas une page : plus discret que la barre du dessus */
+html body #cSeg { display: flex; gap: 4px; padding: 0; margin-top: 8px; border: 0; background: none; box-shadow: none; } html body #cSeg .seg-pill { display: none; }
+html body #cSeg button { flex: none; min-height: 40px; padding: 0 16px; color: var(--muted); font: 600 13.5px/1 var(--font-ui); } html body #cSeg button.on { background: var(--surface2) !important; color: var(--fg); }
+html body .pane > :is(#mxCard, #palmares, #vsCard, #reCard, #raceCard, #tdCard, .subnav ~ #brCard) { border-top: 0; }
+html body .pane.on[data-pg="forme"][data-sub="ranked"] > #trCard { border-top: 1px solid var(--line); } html body .pane[data-pg="forme"]:not([data-sub="ranked"]) > #trCard { border-top: 0; padding-top: 10px; }
+.pane[data-sub="ranked"] > #gDayCard { display: none; }   /* trophées : rien à dire sur le Classé */
+
+html body .pane > :is(#exCard, #mxCard, #rkCard, #palmares, #vsCard, #reCard, #raceCard, #brCard) { padding-top: 10px; }
+
+/* ---------- accueil et semaine ---------- */
+#tdCard .ghead .note, #wkCard .note { margin: 0; } html body .pane .card > .ghead > h2 { min-width: 0; } #tdB .se-b { margin: 0 0 6px; }
+.sts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wkb .v2-list { margin-top: -4px; }
+html body .ghead .lnk { white-space: nowrap; } html body.light :is(#wkHi, #records) .award { background: var(--surface); }
+@media (max-width: 640px) { html body .pane[data-pane="overview"] .grid > .card:nth-last-child(1 of :not([hidden])):nth-child(odd of :not([hidden])) { grid-column: 1 / -1; } }
+
+/* ---------- podium : une ligne par joueur, sa semaine en dessous ---------- */
+.podium { gap: 8px; } .pod { border-radius: 20px; background: var(--surface); } .pod > .wkb { padding: 4px 14px 10px; }
+html body .pod-row { display: grid; grid-template-columns: 24px 40px minmax(0, 1fr) auto 10px; gap: 12px; align-items: center; min-height: 64px; box-sizing: border-box; padding: 8px 16px 8px 12px; border: 0; background: none; font-size: 15px; cursor: pointer; list-style: none; } .pod-row::-webkit-details-marker { display: none; }
+.pod-row::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .pod[open] > .pod-row::after { margin-top: 4px; transform: rotate(-135deg); }
+html body .pod-row img { width: 40px; height: 40px; border-radius: 50%; } .pod-m { font: 700 19px/1 var(--font-head); } .pod-n { min-width: 0; } .pod-n b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pod-n small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+html body .pod-row .champ { display: inline-block; margin: 5px 0 0; font: 600 11.5px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; } .pod-v { font-size: 17px; }
+.pod-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 20px; } #wkHi { margin-top: 12px; } #wkHi[hidden] { display: none; }
+html body :is(#wkHi, #records) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } :is(#wkHi, #records) .award:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* ---------- classé : barre et records de chacun ---------- */
+.race { display: grid; gap: 18px; } .race-r .row { margin-bottom: 8px; } .race-r small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--muted); } #clubL { max-height: none; }
+
+/* ---------- l'équipe en chiffres ---------- */
+html body #cmpCard .tablewrap { overflow: visible; border: 0; background: none; } html body .cmp { width: 100%; table-layout: fixed; border-collapse: collapse; font: 400 14px/1.25 var(--font-ui); }
+html body .cmp :is(th, td) { padding: 9px 2px; border: 0; border-top: 1px solid var(--line); background: none; text-align: right; vertical-align: middle; text-transform: none; letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; white-space: normal; } html body .cmp thead :is(th, td) { border-top: 0; padding-top: 0; }
+html body .cmp :is(th, td):first-child { padding-left: 0; } html body .cmp tbody th { width: auto; text-align: left; font: 500 13.5px/1.25 var(--font-ui); color: var(--fg); position: static; } .cmp thead td { width: 34%; } .cmp small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+html body .cmp td.win { color: var(--fg); font-weight: 700; } .cmp td.txt { font-size: 12px; } html body .cmp tbody tr { cursor: default; background: none; }
+.cmp button { display: grid; justify-items: end; gap: 6px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg); font: 600 13px/1.2 var(--font-ui); cursor: pointer; } .cmp button img { width: 34px; height: 34px; border-radius: 50%; } .cmp button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cmp button.sel { color: var(--accent-t); } .cmp button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+
+/* ---------- taux de victoire et calendrier ---------- */
+html body #wrNow { display: flex; gap: 8px; } #wrNow .st { flex: 1; } html body #wrView button { padding-inline: 4px; font-size: 13px; }
+.cal-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin-bottom: 4px; } html body .cal-title { margin: 0; text-align: center; font: 600 15px/1.2 var(--font-ui); letter-spacing: 0; } .cal-nav { height: 44px; border: 0; border-radius: 9999px; background: none; color: var(--fg); font: 400 26px/1 var(--font-ui); cursor: pointer; } .cal-nav:disabled { opacity: .25; cursor: default; }
+html body .cal-cell { aspect-ratio: auto; height: 42px; min-height: 0; } html body .cal-cell.empty { border: 0; padding: 0; } .cal-cell[role="button"] { cursor: pointer; } .cal-cell.sel, .cal-cell:focus-visible, .cal-nav:focus-visible { outline: 2px solid var(--fg); outline-offset: 0; } html body .cal-cell .cal-d { top: 2px; left: 5px; font-size: 10.5px; } html body .cal-cell .cal-wr { margin-top: 11px; font-size: 12px; }
+.cal-say { min-height: 18px; margin: 10px 0 0; font: 600 13px/1.4 var(--font-ui); }
+
+/* ---------- grand écran ---------- */
+@media (min-width: 1000px) {
+  .pane.on:is([data-pane="combats"], [data-pane="equipe"]) > .subnav { grid-column: 1 / -1; width: 460px; } .pane.on > :is(#cSeg, #seCard) { grid-column: 1 / -1; }
+  .pane.on > #trCard { grid-row: span 2; } .pane.on[data-pane="equipe"] > #cmpCard { grid-column: auto; border-top: 0; padding-top: 10px; } .pane.on[data-pane="combats"] > #cnCard { border-top: 0; padding-top: 10px; } html body .pane.on[data-pg="forme"]:not([data-sub="ranked"]) > #gDayCard { border-top: 0; padding-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .subnav button { transition: none; } }

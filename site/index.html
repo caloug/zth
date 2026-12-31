@@ -1,7 +1,7 @@
 <!-- ZTH Stats — page unique en vanilla JS (pas de framework, pas de build), pensée pour charger vite en 4G.
      Les sections ci-dessous sont toutes dans le DOM dès le départ (pas de routing) : chaque <section> porte
      data-tab="overview|combats|equipe|brawlers|tierlist" pour savoir à quel onglet elle appartient, et
-     data-o="n" pour son rang d'affichage dans cet onglet. app.js (setTab) se contente de montrer/cacher
+     data-o="n" pour son rang d'affichage dans cet onglet, et data-pg="nom" pour sa sous-page (Combats et Équipe). app.js (setTab) se contente de montrer/cacher
      selon l'onglet actif — voir assets/js/app.js pour le rendu des données et assets/css/noir.css pour
      le thème actif (les autres fichiers CSS sont d'anciens thèmes gardés en option, voir plus bas). -->
 <!DOCTYPE html>
@@ -37,6 +37,7 @@
 <!-- app.css : la présentation « application » (menu glissant, barre du bas), chargée en dernier. -->
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/v2.css">
+<link rel="stylesheet" href="assets/css/structure.css">
 </head>
 <body class="loading">
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
@@ -172,37 +173,38 @@
   <div class="pane" data-pane="kings"></div>
   <div class="pane" data-pane="skins"></div>
 
-  <section class="grid" data-tab="overview" data-o="1">
+  <section class="grid" data-tab="overview" data-o="5">
     <div class="card acc" style="--c: var(--purple)"><p class="lbl">Victoires récentes</p><div class="wr" id="kWr">—</div></div>
     <div class="card acc" style="--c: #2BB673"><p class="lbl">Victoires 3c3</p><div class="big" id="k3">—</div><p class="note" id="kSd">—</p></div>
     <div class="card acc" style="--c: var(--pink)"><p class="lbl">Meilleur brawler</p><div class="big" id="kTop">—</div><p class="note" id="kTopT">—</p><img class="kimg" id="kTopI" alt="" hidden></div>
     <div class="card acc" style="--c: #FF8A2B"><p class="lbl">Meilleure série</p><div class="big" id="kStr">—</div><p class="note" id="kStrT">—</p><img class="kimg" id="kStrI" alt="" hidden></div>
   </section>
 
-  <section class="card" id="insCard" data-tab="combats" data-o="1.2" hidden><h2 id="insT">Analyse</h2><div class="ins-l" id="insL"></div><p class="note">Calculée automatiquement sur les combats archivés des 60 derniers jours.</p></section>
-  <section class="card" id="specCard" data-tab="combats" data-o="5.9" hidden><h2 id="specT">Activité par heure</h2><div class="spec"><canvas id="specC" role="img" aria-label="Combats joués par heure de la journée, meilleure plage horaire en surbrillance"></canvas><span class="spec-cap" id="specCap"></span><span class="spec-hz" id="specHz"></span></div><p class="note">Barres : combats joués à chaque heure (60 derniers jours). Le cadre marque la plage de 3 h où le taux de victoire est le meilleur.</p></section>
-  <section class="band-red" id="mvpBand" data-tab="equipe" data-o="0.5" hidden><p class="band-k">MVP de la semaine</p><h3 id="mvpName"></h3><p id="mvpSub"></p></section>
-  <section class="card" id="rankedCard" data-tab="equipe" data-o="1.05" hidden>
-    <h2 id="rankedT">Classé</h2>
-    <div id="ranked"></div>
-  </section>
+  <section class="card" id="insCard" data-tab="combats" data-o="2" data-pg="conseils" data-any hidden><h2 id="insT">Analyse</h2><div class="ins-l" id="insL"></div><p class="note">Calculée automatiquement sur les combats archivés des 60 derniers jours.</p></section>
+  <section class="card" id="specCard" data-tab="combats" data-o="3" data-pg="conseils" data-any hidden><h2 id="specT">Activité par heure</h2><div class="spec"><canvas id="specC" role="img" aria-label="Combats joués par heure de la journée, meilleure plage horaire en surbrillance"></canvas><span class="spec-cap" id="specCap"></span><span class="spec-hz" id="specHz"></span></div><p class="note">Barres : combats joués à chaque heure (60 derniers jours). Le cadre marque la plage de 3 h où le taux de victoire est le meilleur.</p></section>
 
-  <section class="card" id="raceCard" data-tab="equipe" data-o="1.1" hidden>
+  <section class="card" id="raceCard" data-tab="equipe" data-o="1" data-pg="rangs">
     <h2>Classé : qui est devant ?</h2>
-    <div class="bars" id="race"></div>
-    <p class="note">Points de classé actuels. Le trait jaune montre le record absolu de chaque joueur.</p>
+    <div class="race" id="race"></div>
+    <p class="note" id="raceN">Points Classé actuels. Le trait marque le record absolu de chaque joueur.</p>
   </section>
 
-  <section class="card" data-tab="overview" data-o="2.5" id="homeBat"><div class="ghead"><h2>Derniers combats</h2><button type="button" class="lnk" id="homeAll">Tout voir →</button></div><div class="bl" id="batHome"></div></section>
-  <section class="card" id="wkCard" data-tab="overview" data-o="2">
-    <h2>Résumé de la semaine</h2>
-    <div class="awards" id="wkHi"></div>
-    <div class="wk-cards" id="wkC"></div>
+  <section class="card" data-tab="overview" data-o="2" id="homeBat"><div class="ghead"><h2>Derniers combats</h2><button type="button" class="lnk" id="homeAll">Tout voir →</button></div><div class="bl" id="batHome"></div></section>
+  <section class="card" id="tdCard" data-tab="overview" data-o="1" hidden>
+    <div class="ghead"><h2 id="tdT">Aujourd'hui</h2><span class="note" id="tdS"></span></div>
+    <div class="v2-body" id="tdB"></div>
+  </section>
+  <section class="card" id="wkCard" data-tab="overview" data-o="3" hidden>
+    <div class="ghead"><h2 id="wkT">Cette semaine</h2><button type="button" class="lnk" id="wkAll">Toute l'équipe →</button></div>
+    <div id="wkC"></div>
     <p class="note" id="wkN"></p>
   </section>
 
-  <div class="seg" id="cSeg" data-tab="combats" data-o="0" role="group" aria-label="Type de combats"><span class="seg-pill" aria-hidden="true"><i></i></span><button type="button" class="on" data-sub="all">Tout</button><button type="button" data-sub="trophy">Trophées</button><button type="button" data-sub="ranked">Classé</button></div>
-  <section class="card" id="exCard" data-tab="combats" data-o="1" data-any>
+  <!-- Sous-pages : data-pg sur un bouton = data-pg sur les cartes qu'il montre (setPage dans app.js). -->
+  <nav class="subnav" data-any data-tab="combats" data-o="-1" aria-label="Pages de Combats"><button type="button" data-pg="list">Combats</button><button type="button" data-pg="maps">Maps</button><button type="button" data-pg="forme">Forme</button><button type="button" data-pg="conseils">Conseils</button></nav>
+  <nav class="subnav" data-any data-tab="equipe" data-o="-1" aria-label="Pages de l'équipe"><button type="button" data-pg="semaine">Semaine</button><button type="button" data-pg="rangs">Classements</button><button type="button" data-pg="duels">Duels</button><button type="button" data-pg="records">Records</button></nav>
+  <div class="seg" id="cSeg" data-tab="combats" data-o="0" data-pg="list maps forme" role="group" aria-label="Type de combats"><span class="seg-pill" aria-hidden="true"><i></i></span><button type="button" class="on" data-sub="all">Tout</button><button type="button" data-sub="trophy">Trophées</button><button type="button" data-sub="ranked">Classé</button></div>
+  <section class="card" id="exCard" data-tab="combats" data-o="1" data-pg="list" data-any>
     <div class="ghead"><h2 id="batT">Combats</h2><button type="button" class="btn rep-btn" id="repBtn">Rapport</button></div>
     <div class="srch"><input id="exQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher une map ou un brawler…" aria-label="Rechercher une map ou un brawler" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" id="exClear" aria-label="Effacer la recherche" hidden>✕</button></div>
     <div class="fchips scroll" id="exChips" role="group" aria-label="Filtres"></div>
@@ -214,7 +216,7 @@
     <p class="note" id="exOther" hidden></p>
   </section>
 
-  <section class="card" id="mxCard" data-tab="combats" data-o="2" data-any>
+  <section class="card" id="mxCard" data-tab="combats" data-o="1" data-pg="maps" data-any>
     <div class="ghead"><h2 id="mxT">Performance par map</h2></div>
     <div class="flt wide" id="mxKind"></div>
     <div class="srch duo"><input id="mxQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher une map…" aria-label="Rechercher une map" autocomplete="off" autocorrect="off" spellcheck="false"><select id="mxS" aria-label="Trier les maps"><option value="n">Plus jouées</option><option value="best">Meilleur taux</option><option value="worst">Pire taux</option></select></div>
@@ -223,38 +225,38 @@
     <p class="note" id="mxN"></p>
   </section>
 
-  <section class="card" id="rkCard" data-tab="combats" data-o="0.9" data-sub="ranked">
+  <section class="card" id="rkCard" data-tab="combats" data-o="1" data-pg="forme" data-sub="ranked">
     <h2 id="rkT">Analyse Classé</h2>
     <div class="flt wide" id="rkP"></div>
     <div class="v2-body" id="rkB"></div>
   </section>
 
-  <section class="card" id="seCard" data-tab="combats" data-o="1.1" data-any>
+  <section class="card" id="seCard" data-tab="combats" data-o="2" data-pg="list" data-any>
     <h2 id="seT">Séances de jeu</h2>
     <div class="v2-body" id="seL"></div>
     <button class="btn more" id="seMore" type="button" hidden>Afficher plus</button>
     <p class="note">Une séance regroupe les combats séparés de 30 minutes au plus. Les trophées ne comptent que les parties à trophées.</p>
   </section>
 
-  <section class="card" id="trCard" data-tab="combats" data-o="1.3" data-any>
+  <section class="card" id="trCard" data-tab="combats" data-o="2" data-pg="forme" data-any>
     <h2 id="trT">Évolution</h2>
     <div class="flt wide" id="trP"></div>
     <div class="v2-body" id="trB"></div>
   </section>
 
-  <section class="card" id="tmCard" data-tab="equipe" data-o="0.7">
+  <section class="card" id="tmCard" data-tab="equipe" data-o="2" data-pg="semaine">
     <h2 id="tmT">Analyse de l'équipe</h2>
     <div class="flt wide" id="tmP"></div>
     <div class="v2-body" id="tmB"></div>
   </section>
 
-  <section class="card" id="reCard" data-tab="equipe" data-o="2">
+  <section class="card" id="reCard" data-tab="equipe" data-o="1" data-pg="records">
     <h2 id="reT">Records</h2>
     <div class="flt wide" id="reC"></div>
     <div class="v2-body v2-list" id="reB"></div>
   </section>
 
-  <section class="card" id="brCard" data-tab="combats" data-o="0.95">
+  <section class="card" id="brCard" data-tab="combats" data-o="1" data-pg="conseils" data-any>
     <h2>Briefing du jour</h2>
     <p class="lead" id="brS"></p>
     <div class="v2-body" id="brB"></div>
@@ -262,7 +264,7 @@
     <p class="note">Maps en ligne en ce moment, et le brawler qui a le mieux marché pour chacun (60 jours, 3 combats au moins). « Mode » : pas assez joué sur la map, c'est son résultat dans ce mode. Le taux est en couleur à partir de 10 combats.</p>
   </section>
 
-  <section class="card" id="cnCard" data-tab="combats" data-o="2.2" data-any>
+  <section class="card" id="cnCard" data-tab="combats" data-o="2" data-pg="maps" data-any>
     <h2>Carnet des adversaires</h2>
     <div class="fchips scroll" id="cnW" role="group" aria-label="Filtres"></div>
     <div class="v2-body" id="cnB"></div>
@@ -270,33 +272,29 @@
     <p class="note">Seulement les matchs à deux équipes. Le site garde les brawlers, pas le nom des autres joueurs.</p>
   </section>
 
-  <section class="two" data-tab="equipe" data-o="1">
+  <section class="two" data-tab="equipe" data-o="3" data-pg="rangs">
     <div class="card" id="chCard"><h2>🇨🇭 Classements suisses</h2><div class="chr" id="chr"></div>
       <p class="note">Top 200 de Suisse, par joueur et par brawler.</p></div>
-    <div class="card" id="clubCard" hidden><h2 id="clubT">Club</h2><div class="club-h" id="clubH"></div><div class="cl" id="clubL"></div></div>
+    <div class="card" id="clubCard" hidden><h2 id="clubT">Club</h2><div class="club-h" id="clubH"></div><div class="cl" id="clubL"></div><button class="btn more" id="clubMore" type="button" hidden>Afficher plus</button></div>
   </section>
 
   <section class="gsec" id="graphs">
     <h2>Graphiques</h2>
-    <div class="card" data-tab="overview" data-o="3">
+    <div class="card" id="gTroCard" data-tab="overview" data-o="4">
       <div class="ghead"><h2>Trophées dans le temps</h2><div class="rng" data-rng></div></div>
       <div class="chart" id="gTro"></div><div class="legend" id="gTroL"></div>
     </div>
-    <div class="card" id="gEloCard" data-tab="equipe" data-o="1.2">
+    <div class="card" id="gEloCard" data-tab="equipe" data-o="2" data-pg="rangs">
       <div class="ghead"><h2>Points de classé dans le temps</h2><div class="rng" data-rng></div></div>
       <div class="chart" id="gElo"></div><div class="legend" id="gEloL"></div>
     </div>
-    <div class="card" data-tab="combats" data-o="4"><h2 id="gBatT">Les 25 derniers combats</h2><div class="chart" id="gBat"></div><div class="sq" id="gBatSq"></div>
-      <p class="note">Trophées gagnés ou perdus, cumulés du plus ancien au plus récent. Carrés : <span style="color:var(--ok)">■</span> victoire · <span style="color:var(--bad)">■</span> défaite · <span style="color:var(--muted)">■</span> autre.</p></div>
-    <div class="two" data-tab="brawlers" data-o="3">
-      <div class="card"><h2 id="gDistT">Répartition des trophées des brawlers</h2><div class="chart" id="gDist"></div><p class="note">Nombre de brawlers par tranche de trophées.</p></div>
-      <div class="card"><h2 id="gPowT">Niveaux de puissance</h2><div class="chart" id="gPow"></div><p class="note">Nombre de brawlers à chaque niveau. Le niveau 11 est en jaune.</p></div>
+    <div class="card" id="bsCard" data-tab="brawlers" data-o="3">
+      <h2 id="gDistT">Répartition</h2><div class="flt wide" id="bsV"></div>
+      <div id="bsA"><div class="chart" id="gDist"></div><p class="note">Nombre de brawlers par tranche de trophées.</p></div>
+      <div id="bsB" hidden><div class="chart" id="gPow"></div><p class="note">Nombre de brawlers à chaque niveau de puissance. Le niveau 11 est en jaune.</p></div>
     </div>
   </section>
 
-  <section class="grid" data-tab="brawlers" data-o="0.5">
-    <div class="card acc" style="--c: var(--y)"><p class="lbl">Collection</p><div class="big" id="kOwn">—</div><p class="note" id="kMax">—</p></div>
-  </section>
   <section class="card" id="bgCard" data-tab="brawlers" data-o="1">
     <h2 id="bgT">Brawlers</h2>
     <div class="srch duo"><input id="bgQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Rechercher un brawler…" aria-label="Rechercher un brawler" autocomplete="off" autocorrect="off" spellcheck="false"><select id="bgS" aria-label="Trier les brawlers"><option value="tr">Trophées</option><option value="wr">Taux de victoire</option><option value="w">Victoires</option><option value="n">Combats</option><option value="pw">Niveau</option><option value="st">Meilleure série</option><option value="nm">Nom</option></select></div>
@@ -306,13 +304,10 @@
     <p class="note">Taux de victoire sur les combats archivés des 60 derniers jours, à partir de 5 combats. Touche un brawler pour voir ses maps et ses modes.</p>
   </section>
 
-  <section class="card" data-tab="brawlers" data-o="2">
+  <section class="card" id="missCard" data-tab="brawlers" data-o="2">
     <h2>Ce qui manque</h2>
     <div class="miss-grid" id="missBars"></div>
     <div id="missLists"></div>
-    <h3>Progression de l'équipe</h3>
-    <div class="bars" id="completion"></div>
-    <p class="note">Moyenne des pourcentages : pouvoirs stellaires, gadgets, brawlers et brawlers niveau 11.</p>
   </section>
 
   <div class="flt wide" id="gdSeg" data-tab="tierlist" data-o="0" role="group" aria-label="Catégorie"><button type="button" data-k="draft">Draft</button><button type="button" data-k="tier">Tier list</button><button type="button" data-k="modes">Modes</button><button type="button" data-k="tips">Conseils</button><button type="button" data-k="guides">Brawlers</button></div>
@@ -388,45 +383,42 @@
     <div id="kgGrid" class="v2-list"></div>
     <p class="note" id="kgNote">Classement officiel Brawl Stars par brawler en Suisse (top 10).</p>
   </section>
-  <section class="card" id="palmares" data-tab="equipe" data-o="0"><h2>Palmarès de l'équipe</h2>
-    <h3 class="sub">Podium de la semaine</h3><div class="podium" id="podium"></div><p class="note">Qui a gagné le plus de trophées ces 7 derniers jours.</p>
-    <h3 class="sub">Records</h3><div class="awards" id="records"></div>
-    <h3 class="sub">Trophées</h3><div class="awards" id="awards"></div></section>
-  <section class="card" data-tab="equipe" data-o="3"><h2>L'équipe au complet</h2><div class="grid" id="totals"></div></section>
-  <section class="card" data-tab="equipe" data-o="9"><h2>Le savais-tu ?</h2><ul class="facts" id="facts"></ul></section>
+  <section class="card" id="palmares" data-tab="equipe" data-o="1" data-pg="semaine"><h2>Podium de la semaine</h2>
+    <div class="podium" id="podium"></div><div class="awards" id="wkHi"></div>
+    <p class="note" id="podN">Trophées gagnés ces 7 derniers jours. Touche un joueur pour voir sa semaine.</p></section>
+  <section class="card" id="recCard" data-tab="equipe" data-o="2" data-pg="records"><h2>Records de l'équipe</h2><div class="awards" id="records"></div></section>
+  <section class="card" id="fcCard" data-tab="equipe" data-o="3" data-pg="records"><h2>Le savais-tu ?</h2><ul class="facts" id="facts"></ul></section>
 
-  <section class="card" data-tab="brawlers" data-o="9">
+  <section class="card" id="msCard" data-tab="equipe" data-o="3" data-pg="semaine">
     <h2>Prochain palier de trophées</h2>
     <div class="bars" id="milestones" style="gap:14px"></div>
     <p class="note">Un palier tous les 10 000 trophées au-dessus de 100 000, tous les 5 000 en dessous.</p>
   </section>
 
-  <section class="card" id="vsCard" data-tab="equipe" data-o="4">
+  <section class="card" id="vsCard" data-tab="equipe" data-o="1" data-pg="duels">
     <h2>Face-à-face</h2>
     <div class="ctl vs-pick"><select id="hA" aria-label="Premier joueur"></select><span>contre</span><select id="hB" aria-label="Deuxième joueur"></select></div>
     <div class="flt wide" id="vsP"></div>
     <div class="v2-body" id="vsB"></div>
-    <details class="v2-more"><summary>Statistiques du compte</summary><div class="h2h" id="h2h"></div></details>
   </section>
 
-  <div class="card" data-tab="combats" data-o="1.5"><h2 id="gDayT">Trophées par jour</h2><div class="chart" id="gDay"></div><p class="note">Variation de trophées jour par jour (vert = gain, rouge = perte).</p></div>
-  <section class="card" data-tab="combats" data-o="2.5">
-    <div class="ghead"><h2 id="wrT">Taux de victoire</h2><div class="flt" id="wrView"></div></div>
-    <div class="wr-now" id="wrNow"></div>
-    <div class="chart" id="gWR"></div><div class="legend" id="gWRL"></div>
-    <p class="note">Classé = parties Classé (pick & ban). Trophées = parties normales (ladder). Calculé à partir des combats archivés au cours des 60 derniers jours (les graphes jour / semaine / mois gardent un historique plus long).</p>
+  <section class="card" id="gDayCard" data-tab="combats" data-o="3" data-pg="forme" data-any><h2 id="gDayT">Trophées gagnés</h2><div class="flt wide" id="dayV"></div>
+    <div id="dayA"><div class="chart" id="gDay"></div><p class="note">Variation de trophées jour par jour (vert = gain, rouge = perte).</p></div>
+    <div id="dayB" hidden><div class="chart" id="gBat"></div><div class="sq" id="gBatSq"></div><p class="note">Trophées cumulés, du plus ancien au plus récent. Carrés : <span style="color:var(--ok)">■</span> victoire · <span style="color:var(--bad)">■</span> défaite · <span style="color:var(--muted)">■</span> autre.</p></div>
   </section>
-  <section class="card" data-tab="combats" data-sub="trophy" data-o="101"><h2>Calendrier — Trophées</h2><div id="calLad"></div><p class="note">Chaque jour coloré selon ton taux de victoire en parties normales (vert ≥ 50%, rouge < 50%). Touche un jour pour le détail.</p></section>
-  <section class="card" data-tab="combats" data-sub="trophy" data-o="102"><div class="ghead"><h2>Taux de victoire — Trophées</h2><div class="flt" id="wrViewLad"></div></div><div class="chart" id="gWRlad"></div></section>
-  <section class="card" data-tab="combats" data-sub="ranked" data-o="201"><h2>Calendrier — Classé</h2><div id="calRk"></div><p class="note">Chaque jour coloré selon ton taux de victoire en Classé (vert ≥ 50%, rouge < 50%). Touche un jour pour le détail.</p></section>
-  <section class="card" data-tab="combats" data-sub="ranked" data-o="202"><div class="ghead"><h2>Taux de victoire — Classé</h2><div class="flt" id="wrViewRk"></div></div><div class="chart" id="gWRrk"></div></section>
-  <section class="card" id="cmpCard" data-tab="equipe" data-o="7">
-    <h2>Comparer les joueurs</h2>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Joueur</th><th>Tag</th><th class="num">Trophées</th><th class="num">Record</th><th class="num">Victoires 3c3</th><th class="num">% Classé</th><th class="num">% Troph.</th><th>Plus de trophées</th><th>Dernière partie</th></tr></thead>
-      <tbody id="cmp"></tbody>
-    </table></div>
-    <p class="note">Touche une ligne pour voir ce joueur. « Victoires récentes » : les 25 derniers combats ; au Survivant, finir dans le top 4 (solo) ou top 2 (duo/trio) compte comme victoire.</p>
+  <section class="card" id="wrCard" data-tab="combats" data-o="4" data-pg="forme" data-any>
+    <h2 id="wrT">Taux de victoire</h2>
+    <div class="wr-now" id="wrNow"></div>
+    <div class="flt wide" id="wrView"></div>
+    <div id="wrCal"></div>
+    <div id="wrCh" hidden><div class="chart" id="gWR"></div><div class="legend" id="gWRL"></div></div>
+    <p class="note" id="wrN"></p>
+  </section>
+  <section class="card" id="cmpCard" data-tab="equipe" data-o="2" data-pg="duels">
+    <h2>L'équipe en chiffres</h2>
+    <div class="tablewrap"><table class="cmp" id="cmp"></table></div>
+    <button class="btn more" id="cmpMore" type="button" hidden>Afficher plus</button>
+    <p class="note">Le meilleur de chaque ligne est en gras. Touche un nom pour voir ce joueur. « Taux récent » : les 25 derniers combats ; au Survivant, finir dans le top 4 (solo) ou le top 2 (duo ou trio) compte comme une victoire. « Collection » : moyenne des pouvoirs stellaires, gadgets, brawlers et brawlers niveau 11 obtenus.</p>
   </section>
 
   <div class="foot-big" aria-hidden="true">ZTH</div>
