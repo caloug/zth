@@ -334,11 +334,16 @@
   </section>
 
   <section class="card" id="viCard" data-tab="vitrine" data-o="1" aria-label="Vitrine 3D">
-    <div class="vi-h"><button class="vi-n" id="viPrev" type="button" aria-label="Brawler précédent"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div><h2 id="viT" aria-live="polite">Vitrine 3D</h2><p id="viS"></p></div><button class="vi-n" id="viNext" type="button" aria-label="Brawler suivant"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
-    <div class="vi-box" id="viBox"></div>
-    <div class="vi-v" id="viV" role="group" aria-label="Version" hidden></div>
+    <div class="vi-stage" id="viStage">
+      <div class="waves vi-w" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <span class="vi-big" id="viBig" aria-hidden="true"></span>
+      <div class="vi-h"><div><h2 id="viT" aria-live="polite">Vitrine 3D</h2><p id="viS"></p></div><button class="vi-n" id="viFull" type="button" aria-pressed="false" aria-label="Plein écran"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button></div>
+      <div class="vi-box" id="viBox"></div>
+      <div class="vi-nav"><button class="vi-n" id="viPrev" type="button" aria-label="Brawler précédent"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="vi-v" id="viV" role="group" aria-label="Version" hidden></div><button class="vi-n" id="viNext" type="button" aria-label="Brawler suivant"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
+    </div>
     <p class="note">Glisse pour tourner, pince pour zoomer. <span id="viBy"></span></p>
     <div class="srch"><input id="viQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Chercher un brawler…" aria-label="Chercher un brawler" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="vi-f" id="viF" role="group" aria-label="Filtre"><button type="button">Tous</button><button type="button">Animés</button></div>
     <div class="vi-g" id="viG"></div>
     <p class="note" id="viN"></p>
     <p class="note">Modèles de fans : certains peuvent différer du jeu. Brawl Stars © Supercell. Contenu non officiel, non approuvé par Supercell.</p>

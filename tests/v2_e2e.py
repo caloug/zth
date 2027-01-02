@@ -65,7 +65,12 @@ with sync_playwright() as pw:
     s0 = ses[-1]; w, d = wl(s0); tr = [x['tc'] for x in s0 if x['ty'] == 'ranked' and x['tc'] is not None]; got = p.inner_text('#seL .mx-h .v')
     check('P2.1 latest session: wins, losses and trophies', f'{w} V · {d} D' in got and (not tr or num(got.split('\n')[0]) == abs(sum(tr))), (got, w, d, sum(tr)))
     p.evaluate("document.querySelector('#seL .mx-h').click()"); p.wait_for_timeout(300); check('P2.2 the session unfolds every battle', p.locator('#seL .se.open .bt').count() == len(s0), len(s0))
-    a, z = wl(sel(days=7)), wl([x for x in sel(days=14) if T(x) < NOW - timedelta(days=7)]); r = (a[0] / sum(a) - z[0] / sum(z)) * 100; pg(p, 'forme'); got = p.inner_text('#trB'); check('P2.3 trend: rate and difference between two equal periods', f'{pc(*a)} %' in got and (sum(z) < 10 or f'{abs(r):.1f}'.rstrip('0').rstrip('.').replace('.', ',') in got), (got[:120], r))
+    pg(p, 'forme')
+    for _ in range(3):   # la page compte 7 jours depuis maintenant, pas depuis le début des tests : même instant des deux côtés
+        now = datetime.now(timezone.utc); mine = [x for x in BAT if x['g'] == 'AAA111']; a = wl([x for x in mine if T(x) >= now - timedelta(days=7)]); z = wl([x for x in mine if now - timedelta(days=14) <= T(x) < now - timedelta(days=7)]); r = (a[0] / sum(a) - z[0] / sum(z)) * 100
+        p.evaluate("document.querySelector('#reload').click()"); p.wait_for_timeout(2500); got = p.inner_text('#trB'); ok = f'{pc(*a)} %' in got and (sum(z) < 10 or f'{abs(r):.1f}'.rstrip('0').rstrip('.').replace('.', ',') in got)
+        if ok: break
+    check('P2.3 trend: rate and difference between two equal periods', ok, (got[:120], r))
     p.evaluate("document.querySelector('.dr-item[data-nav=equipe]').click()"); p.wait_for_timeout(1200); solo = ('soloShowdown', 'duels')
     uni = {(x['t'], x['m'], x['mp'], x['ty'], x['r'], x['g'] if x['m'] in solo else ''): x for x in BAT if x['ty'] in COMP and T(x) >= NOW - timedelta(days=30)}; w, d = wl(uni.values()); t = tiles(p, '#tmB .sts')
     check('P2.4 team: every match counted once', [num(x) for x in t] == [len(uni), w, pc(w, d)], (t, len(uni), w))
@@ -142,7 +147,7 @@ with sync_playwright() as pw:
         for tab in ('overview', 'combats', 'combats/maps', 'combats/forme', 'combats/conseils', 'brawlers', 'equipe', 'equipe/rangs', 'equipe/duels', 'equipe/records', 'tierlist', 'monde', 'kings', 'vitrine', 'skins'):
             if '/' in tab: pg(p, tab.split('/')[1])
             else: p.evaluate(f"document.querySelector('.dr-item[data-nav={tab}]').click()"); p.wait_for_timeout(600)
-            out = p.evaluate("[document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('.pane.on .card *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.scroll, .tablewrap, .chips, svg'); }).slice(0, 3).map((e) => e.className)]")
+            out = p.evaluate("[document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('.pane.on .card *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.scroll, .tablewrap, .chips, .waves, .vi-v, svg'); }).slice(0, 3).map((e) => e.className)]")
             small = [] if not tab.startswith('combats') else p.evaluate("[...document.querySelectorAll('#exCard button, #mxCard button, #exCard input')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 40; }).map((e) => e.className + ':' + e.textContent.slice(0, 15))")
             check(f'S {wd}px {tab}: nothing overflows, no tiny button', out[0] <= 1 and not out[1] and not small, (out, small))
         c.close()

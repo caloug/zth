@@ -468,13 +468,14 @@
       if (!calm()) { first.classList.add('reveal'); o.burst(first); const v = first.querySelector('b + *, .pod-v, span:last-of-type'); }
     };
     // ---- modal: focus trap, Escape, focus restore ----
+    o.open = [];   // fiches ouvertes, la dernière en haut
     o.modal = ({ title, body, actions, onClose, sheet }) => {
       let prevFocus = o.ret || document.activeElement; o.ret = null; if (prevFocus && prevFocus.closest && prevFocus.closest('#moreMenu')) prevFocus = document.getElementById('moreBtn'); const back = document.createElement('div'); back.className = 'modal-back' + (sheet ? ' sheet' : ''); const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
       const h = document.createElement('h2'); h.textContent = title; const x = document.createElement('button'); x.type = 'button'; x.className = 'btn modal-x'; x.setAttribute('aria-label', 'Fermer'); x.textContent = '✕';
       const bar = document.createElement('div'); bar.className = 'modal-act'; (actions || []).forEach((a) => bar.append(a)); if (!bar.children.length) bar.hidden = true; m.append(x, h, body, bar); back.append(m); document.body.append(back); root.classList.add('md-lock');
-      let gone = false; const close = () => { if (gone) return; gone = true; document.removeEventListener('keydown', key, true); back.classList.add('out'); setTimeout(() => { back.remove(); if (!document.querySelector('.modal-back')) root.classList.remove('md-lock'); if (onClose) onClose(); if (prevFocus && prevFocus.isConnected && prevFocus.focus) prevFocus.focus({ preventScroll: true }); }, calm() ? 0 : 180); };
+      let gone = false; const close = () => { if (gone) return; gone = true; o.open.splice(o.open.indexOf(close), 1); document.removeEventListener('keydown', key, true); back.classList.add('out'); setTimeout(() => { back.remove(); if (!document.querySelector('.modal-back')) root.classList.remove('md-lock'); if (onClose) onClose(); if (prevFocus && prevFocus.isConnected && prevFocus.focus) prevFocus.focus({ preventScroll: true }); }, calm() ? 0 : 180); };
       const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Tab') { const f = [...m.querySelectorAll('button,a[href],input,select')].filter((n) => !n.disabled); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } };
-      document.addEventListener('keydown', key, true); x.onclick = close; back.addEventListener('click', (e) => { if (e.target === back) close(); }); (actions && actions[0] || x).focus({ preventScroll: true }); return close;
+      document.addEventListener('keydown', key, true); o.open.push(close); x.onclick = close; back.addEventListener('click', (e) => { if (e.target === back) close(); }); (actions && actions[0] || x).focus({ preventScroll: true }); return close;
     };
     // ---- theme: one short transition on the whole page ----
     o.themeFx = () => { if (calm()) return; root.classList.add('theming'); setTimeout(() => root.classList.remove('theming'), 320); };
@@ -1524,6 +1525,8 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   document.querySelectorAll('#cSeg button').forEach((b) => { b.onclick = () => setSub(b.dataset.sub); });
   (function initSub() { let h = '', sub = 'all'; try { h = location.hash.replace('#', ''); sub = localStorage.getItem('cf-sub') || 'all'; } catch (_) {} if (h === 'trophy' || h === 'ranked') sub = h; setSub(sub); })();
   (function initTab() { let t; try { t = location.hash.replace('#', '') || localStorage.getItem('cf-tab'); } catch (_) {} if (t === 'trophy' || t === 'ranked') t = 'combats'; if (t === 'classe') t = 'equipe/rangs'; const x = parsePlace(t); setTab(x ? x.join('/') : 'overview'); })();
+  // Retour avec une fiche ouverte : on ferme la fiche et on reste sur la page (l'adresse est remise avant que « hashchange » ne la lise).
+  addEventListener('popstate', () => { const c = M.open[M.open.length - 1]; if (!c) return; try { history.pushState(null, '', hashOf(curTab)); } catch (_) {} c(); });
   addEventListener('hashchange', () => { const x = parsePlace(location.hash); if (x && x.join('/') !== placeOf(curTab)) setTab(x.join('/'), true, true); });   // bouton retour/avant du navigateur
 
   $('tbStatus').onclick = () => V2 && V2.status();
@@ -1553,7 +1556,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v67';
+  const BUILD = 'v68';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

@@ -2,7 +2,7 @@
 // - BUILD must equal BUILD in assets/js/app.js (a test checks it). Changing it replaces the app shell on the next visit.
 // - Shell cache (zth-shell-<BUILD>) is replaced at every build. Data cache (zth-data) is KEPT across builds so the last good
 //   statistics stay available offline. JSON is keyed WITHOUT the ?t= timestamp the page adds, so there is one entry per file.
-const BUILD = 'v67';
+const BUILD = 'v68';
 const SHELL_CACHE = 'zth-shell-' + BUILD, DATA_CACHE = 'zth-data';
 const SHELL = ['./', './index.html', './assets/css/styles.css', './assets/css/chrome.css', './assets/css/bars.css', './assets/css/clean.css', './assets/css/kiln.css', './assets/css/noir.css', './assets/css/app.css', './assets/css/v2.css', './assets/css/structure.css', './assets/css/bilan.css', './assets/css/skins.css', './assets/css/jouer.css', './assets/css/vitrine.css',
   './assets/js/fx.js', './assets/js/stats.js', './assets/js/skins.js', './assets/js/v2.js', './assets/js/bilan.js', './assets/js/jouer.js', './assets/js/vitrine.js', './assets/js/app.js',
