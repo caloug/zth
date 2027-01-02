@@ -41,6 +41,7 @@
 <link rel="stylesheet" href="assets/css/bilan.css">
 <link rel="stylesheet" href="assets/css/skins.css">
 <link rel="stylesheet" href="assets/css/jouer.css">
+<link rel="stylesheet" href="assets/css/vitrine.css">
 </head>
 <body class="loading">
 <div id="splash" class="splash" role="presentation" aria-hidden="true"><p>zth <i>stats</i></p></div>
@@ -129,6 +130,7 @@
   <div class="pane" data-pane="monde"></div>
   <div class="pane" data-pane="kings"></div>
   <div class="pane" data-pane="skins"></div>
+  <div class="pane" data-pane="vitrine"></div>
 
   <section class="bil-card" id="bilanCard" data-tab="overview" data-o="0" aria-label="Bilan" hidden></section>
   <section class="pa-now" id="paNow" data-tab="overview" data-o="-1" role="status" hidden></section>
@@ -331,6 +333,16 @@
     <p class="note"><span id="wdAt"></span> Les 200 premiers, demandés en direct à l'API officielle quand tu ouvres cette page.</p>
   </section>
 
+  <section class="card" id="viCard" data-tab="vitrine" data-o="1" aria-label="Vitrine 3D">
+    <div class="vi-h"><button class="vi-n" id="viPrev" type="button" aria-label="Brawler précédent"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div><h2 id="viT" aria-live="polite">Vitrine 3D</h2><p id="viS"></p></div><button class="vi-n" id="viNext" type="button" aria-label="Brawler suivant"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
+    <div class="vi-box" id="viBox"></div>
+    <div class="vi-v" id="viV" role="group" aria-label="Version" hidden></div>
+    <p class="note">Glisse pour tourner, pince pour zoomer. <span id="viBy"></span></p>
+    <div class="srch"><input id="viQ" class="gd-in" type="search" enterkeyhint="search" placeholder="Chercher un brawler…" aria-label="Chercher un brawler" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="vi-g" id="viG"></div>
+    <p class="note" id="viN"></p>
+    <p class="note">Modèles de fans : certains peuvent différer du jeu. Brawl Stars © Supercell. Contenu non officiel, non approuvé par Supercell.</p>
+  </section>
   <section class="card" id="skCard" data-tab="skins" data-o="1">
     <div class="ghead"><h2>Skins de C.A</h2><button class="lnk" id="skEd" type="button" hidden>Modifier</button></div>
     <div class="sk-p" id="skP" hidden></div>
@@ -412,6 +424,7 @@
       <button class="dr-item" type="button" data-nav="monde"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.8 2.6 4.3 5.8 4.3 9s-1.5 6.4-4.3 9c-2.8-2.6-4.3-5.8-4.3-9s1.5-6.4 4.3-9z"/></svg><span>Monde</span></button>
       <button class="dr-item" type="button" data-nav="kings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18"/><path d="M4 18 3 9l5 4 4-7 4 7 5-4-1 9z"/></svg><span>Rois suisses</span></button>
       <button class="dr-item" type="button" data-nav="skins"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg><span>Skins de C.A</span></button>
+      <button class="dr-item" type="button" data-nav="vitrine"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span>Vitrine 3D</span></button>
       <button class="dr-item" type="button" id="bilanBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M6 14c3-2.5 5 1.5 7.5 0S16.5 11.5 18 11.5"/></svg><span>Bilan</span></button>
     </nav>
     <h2 class="dr-h">Joueurs</h2>
@@ -431,6 +444,7 @@
 <script src="assets/js/v2.js"></script>
 <script src="assets/js/bilan.js"></script>
 <script src="assets/js/jouer.js"></script>
+<script src="assets/js/vitrine.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

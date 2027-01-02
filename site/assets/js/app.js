@@ -1410,7 +1410,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
     const seg = $('gdSeg'), show = (k) => { document.querySelectorAll('[data-g]').forEach((c) => { c.hidden = c.dataset.g !== k; }); seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k))); };
     seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); }); show('draft');
   })();
-  const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings', 'skins'];
+  const TAB_LIST = ['overview', 'combats', 'brawlers', 'equipe', 'tierlist', 'monde', 'kings', 'skins', 'vitrine'];
   const DOCK_TABS = ['overview', 'combats', 'brawlers']; // la barre du bas ; les autres sections sont dans le menu (« Plus »)
   window.addEventListener('DOMContentLoaded', () => { if (!window.ZFX) return; ZFX.tiles(); ZFX.dock(document.getElementById('tabs')); });
   (function layoutTabs() {
@@ -1426,6 +1426,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
     reloadArchive: () => repArchive(true), battleRow: battleRowEl, setTab: (t, u, nav) => setTab(t, u, nav), setSub: (k) => setSub(k), setSel: (t) => setSel(t), lineChart, rankTier, zp, DDay, until, vs: () => [A, B], reload: () => load(), fresh: () => ({ k: ZStats.freshness(data && data.updatedAt, Date.now(), offlineMode).k, sync: lastSync, live: liveState }) });
   if (V2 && window.ZBilan) { const bl = ZBilan.mount(API), d = V2.draw; V2.draw = (f) => { d(f); bl.draw(); }; }   // le bandeau du Bilan suit chaque rendu
   if (V2 && window.ZJouer) V2 = ZJouer.mount(V2, { $, el, IMG, img, mode, name: repBrawler, data: () => data, player: () => player(), archive: () => ({ list: repArch || [], ver: repS.ver, state: repS.state }) });
+  let VI; if (V2 && window.ZVitrine) { VI = ZVitrine.mount({ $, el, F, IMG, img, M, name: repBrawler, norm: ZStats.norm, data: () => data, player: () => player(), setTab: (...a) => setTab(...a) }); API.vitrine = VI; const d = V2.draw; V2.draw = (f) => { d(f); VI.draw(); }; }
   M.init();
   let curTab = 'overview';
   const scrolls = {}; let leaveT, leaving = false; try { history.scrollRestoration = 'manual'; } catch (_) {}   // on replace la page nous-mêmes, sinon « suivant » enregistre une mauvaise position
@@ -1552,7 +1553,7 @@ liveState = 'bad'; $('kgGrid').replaceChildren(); state.className = 'wd-state er
   addEventListener('online', () => load());
   setInterval(tick, 20 * 1000);
   // Mise à jour automatique : dès qu'une nouvelle version de l'app prend le relais, la page se recharge une seule fois.
-  const BUILD = 'v66';
+  const BUILD = 'v67';
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloaded) return; reloaded = true; location.reload(); });

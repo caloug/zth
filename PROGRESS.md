@@ -1,6 +1,6 @@
 # ZTH Stats V2 — où on en est
 
-Dernière mise à jour : 31 décembre 2026, version v66.
+Dernière mise à jour : 2 janvier 2027, version v67.
 
 ## Fait
 - **Combats** : explorateur (recherche, map, mode, brawler, 7/30/60 jours, tri), détail en feuille avec les autres joueurs ZTH du match, séances de jeu, évolution entre deux périodes, performance par map × brawler, analyse Classé.
@@ -21,6 +21,7 @@ Dernière mise à jour : 31 décembre 2026, version v66.
 - **Couleur braise** (v66) : l'accent est défini une seule fois, dans `app.css`. Texte posé dessus : `var(--on-accent)`, jamais du blanc.
 - **Bilan** (v66) : story et image 1080 × 1920 à partager, sur 60 jours au plus.
 - **À jouer maintenant** et **Pause ?** (v66) : un effet des défaites n'est annoncé que si l'écart a peu de chances d'être dû au hasard (|z| ≥ 1,96).
+- **Vitrine 3D** (v67) : lecteur officiel de Sketchfab, un modèle ou plus par brawler, liste dans `vitrine.js`. Rien n'est copié dans le dépôt. Nouveau brawler : ajouter une ligne.
 - **Règle** : toute nouvelle page est une section de l'app (menu, couleurs et composants de `v2.css`), jamais une page HTML à part.
 
 ## Fichiers

@@ -2,10 +2,10 @@
 // - BUILD must equal BUILD in assets/js/app.js (a test checks it). Changing it replaces the app shell on the next visit.
 // - Shell cache (zth-shell-<BUILD>) is replaced at every build. Data cache (zth-data) is KEPT across builds so the last good
 //   statistics stay available offline. JSON is keyed WITHOUT the ?t= timestamp the page adds, so there is one entry per file.
-const BUILD = 'v66';
+const BUILD = 'v67';
 const SHELL_CACHE = 'zth-shell-' + BUILD, DATA_CACHE = 'zth-data';
-const SHELL = ['./', './index.html', './assets/css/styles.css', './assets/css/chrome.css', './assets/css/bars.css', './assets/css/clean.css', './assets/css/kiln.css', './assets/css/noir.css', './assets/css/app.css', './assets/css/v2.css', './assets/css/structure.css', './assets/css/bilan.css', './assets/css/skins.css', './assets/css/jouer.css',
-  './assets/js/fx.js', './assets/js/stats.js', './assets/js/skins.js', './assets/js/v2.js', './assets/js/bilan.js', './assets/js/jouer.js', './assets/js/app.js',
+const SHELL = ['./', './index.html', './assets/css/styles.css', './assets/css/chrome.css', './assets/css/bars.css', './assets/css/clean.css', './assets/css/kiln.css', './assets/css/noir.css', './assets/css/app.css', './assets/css/v2.css', './assets/css/structure.css', './assets/css/bilan.css', './assets/css/skins.css', './assets/css/jouer.css', './assets/css/vitrine.css',
+  './assets/js/fx.js', './assets/js/stats.js', './assets/js/skins.js', './assets/js/v2.js', './assets/js/bilan.js', './assets/js/jouer.js', './assets/js/vitrine.js', './assets/js/app.js',
   './manifest.webmanifest', './fonts/inter-300.woff2', './fonts/inter-400.woff2', './fonts/inter-600.woff2', './fonts/jbmono-300.woff2', './fonts/manrope-600.woff2', './fonts/manrope-700.woff2', './fonts/manrope-800.woff2', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './photos/ca.jpg', './photos/matt.jpg', './photos/xuli.jpg'];
 
 const keyOf = (url) => { const u = new URL(url); return u.origin + u.pathname; };   // no query string, no hash

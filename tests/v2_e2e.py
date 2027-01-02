@@ -139,7 +139,7 @@ with sync_playwright() as pw:
     # ---------- toutes les tailles ----------
     for wd, h in ((375, 812), (390, 844), (430, 932), (768, 1024), (1440, 900)):
         c, p = page(viewport={'width': wd, 'height': h}); go(p, ms=2000)
-        for tab in ('overview', 'combats', 'combats/maps', 'combats/forme', 'combats/conseils', 'brawlers', 'equipe', 'equipe/rangs', 'equipe/duels', 'equipe/records', 'tierlist', 'monde', 'kings', 'skins'):
+        for tab in ('overview', 'combats', 'combats/maps', 'combats/forme', 'combats/conseils', 'brawlers', 'equipe', 'equipe/rangs', 'equipe/duels', 'equipe/records', 'tierlist', 'monde', 'kings', 'vitrine', 'skins'):
             if '/' in tab: pg(p, tab.split('/')[1])
             else: p.evaluate(f"document.querySelector('.dr-item[data-nav={tab}]').click()"); p.wait_for_timeout(600)
             out = p.evaluate("[document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('.pane.on .card *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('.scroll, .tablewrap, .chips, svg'); }).slice(0, 3).map((e) => e.className)]")
